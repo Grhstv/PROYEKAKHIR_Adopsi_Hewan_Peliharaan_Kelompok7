@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OtpVerification extends Model
 {
     protected $fillable = [
-        'user_id', 'purpose', 'code_hash', 'attempts', 'expires_at', 'used_at', 'last_sent_at', 'ip_address',
+        'user_id', 'code_hash', 'attempts', 'expires_at', 'used_at', 'last_sent_at', 'ip_address',
     ];
 
     protected $hidden = ['code_hash'];
@@ -16,10 +16,10 @@ class OtpVerification extends Model
     protected function casts(): array
     {
         return [
-            'expires_at' => 'datetime',
-            'used_at' => 'datetime',
+            'expires_at'   => 'datetime',
+            'used_at'      => 'datetime',
             'last_sent_at' => 'datetime',
-            'attempts' => 'integer',
+            'attempts'     => 'integer',
         ];
     }
 

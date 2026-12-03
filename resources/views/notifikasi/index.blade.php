@@ -14,11 +14,7 @@
         <ul class="divide-y rounded-lg bg-white shadow">
             @forelse ($notifikasis as $n)
                 <li class="p-4 {{ $n->read_at ? '' : 'bg-[#f3f8ef]' }}">
-                    @if (isset($n->data['url']))
-                        <a href="{{ $n->data['url'] }}" class="block text-sm font-semibold text-gray-800 hover:text-[#365b45]">{{ $n->data['judul'] ?? 'Notifikasi' }}</a>
-                    @else
-                        <div class="text-sm font-semibold text-gray-800">{{ $n->data['judul'] ?? 'Notifikasi' }}</div>
-                    @endif
+                    <div class="text-sm font-semibold text-gray-800">{{ $n->data['judul'] ?? 'Notifikasi' }}</div>
                     <div class="text-sm text-gray-600">{{ $n->data['pesan'] ?? '' }}</div>
                     <div class="mt-1 text-xs text-gray-400">{{ $n->created_at->diffForHumans() }}</div>
                 </li>

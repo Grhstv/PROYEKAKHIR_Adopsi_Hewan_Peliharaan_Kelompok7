@@ -52,12 +52,13 @@ class ReportTest extends TestCase
         ]);
     }
 
-    public function test_guest_is_redirected_from_admin_report_page(): void
+    public function test_guest_is_redirected_from_report_pages(): void
     {
+        $this->get(route('laporan.customer'))->assertRedirect(route('login'));
         $this->get(route('admin.laporan.index'))->assertRedirect(route('login'));
     }
 
-    public function test_admin_can_open_report(): void
+    public function test_admin_and_petugas_can_open_admin_report(): void
     {
         $adopter = $this->user('adopter');
         $this->adoption($adopter, 'Mochi');
@@ -68,6 +69,11 @@ class ReportTest extends TestCase
             ->assertSee('Laporan Pengajuan Adopsi')
             ->assertSee('Cetak / Simpan PDF')
             ->assertSee('Mochi');
+
+        $this->actingAs($this->user('petugas'))
+            ->get(route('admin.laporan.index'))
+            ->assertOk()
+            ->assertSee('Mochi');
     }
 
     public function test_adopter_cannot_open_admin_report(): void
@@ -75,17 +81,6 @@ class ReportTest extends TestCase
         $this->actingAs($this->user('adopter'))
             ->get(route('admin.laporan.index'))
             ->assertForbidden();
-    }
-
-    public function test_customer_and_removed_staff_report_pages_are_unavailable(): void
-    {
-        $this->actingAs($this->user('adopter'))
-            ->get('/laporan-saya')
-            ->assertNotFound();
-
-        $this->actingAs($this->user('adopter'))
-            ->get('/petugas/laporan')
-            ->assertNotFound();
     }
 
     public function test_admin_report_shows_animal_inventory_and_mutations(): void
@@ -107,5 +102,20 @@ class ReportTest extends TestCase
             ->assertSee('Riwayat Bertambah dan Berkurang Hewan')
             ->assertSee('Bertambah')
             ->assertSee('Milo');
+    }
+
+    public function test_adopter_report_only_contains_their_adoptions(): void
+    {
+        $owner = $this->user('adopter');
+        $other = $this->user('adopter');
+        $this->adoption($owner, 'Mochi Sendiri');
+        $this->adoption($other, 'Poppy Orang Lain');
+
+        $this->actingAs($owner)
+            ->get(route('laporan.customer'))
+            ->assertOk()
+            ->assertSee('Laporan Adopsi Saya')
+            ->assertSee('Mochi Sendiri')
+            ->assertDontSee('Poppy Orang Lain');
     }
 }

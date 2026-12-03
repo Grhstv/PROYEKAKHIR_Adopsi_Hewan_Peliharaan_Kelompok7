@@ -6,15 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-/** Data permohonan penitipan lama yang masih dapat ditinjau admin. */
+/** Pengajuan adopter untuk menitipkan hewannya agar diadopsi orang lain (diverifikasi petugas). */
 class PenitipanHewan extends Model
 {
     public const MENUNGGU = 'menunggu';
-
     public const DISETUJUI = 'disetujui';
-
     public const DITOLAK = 'ditolak';
-
     public const DIBATALKAN = 'dibatalkan';
 
     protected $table = 'penitipan_hewans';
@@ -22,12 +19,7 @@ class PenitipanHewan extends Model
     protected $fillable = [
         'user_id', 'kategori_id', 'nama', 'ras', 'jenis_kelamin', 'umur_bulan', 'warna', 'deskripsi',
         'kesehatan', 'sudah_vaksin', 'sudah_steril', 'alasan_titip', 'foto', 'status',
-        'tipe_iklan', 'harga', 'lokasi', 'kontak_wa', 'catatan_petugas', 'diproses_oleh', 'diproses_at', 'hewan_id',
-    ];
-
-    protected $attributes = [
-        'tipe_iklan' => Hewan::GRATIS,
-        'lokasi' => 'Lokasi belum diatur',
+        'catatan_petugas', 'diproses_oleh', 'diproses_at', 'hewan_id',
     ];
 
     protected function casts(): array
@@ -35,9 +27,8 @@ class PenitipanHewan extends Model
         return [
             'sudah_vaksin' => 'boolean',
             'sudah_steril' => 'boolean',
-            'umur_bulan' => 'integer',
-            'harga' => 'integer',
-            'diproses_at' => 'datetime',
+            'umur_bulan'   => 'integer',
+            'diproses_at'  => 'datetime',
         ];
     }
 

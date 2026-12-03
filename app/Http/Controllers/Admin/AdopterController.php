@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AdopterProfile;
+use App\Models\Adopsi;
 use App\Models\User;
 use Illuminate\Http\Request;
 
-/** Daftar dan detail customer untuk admin. */
+/** Daftar dan detail adopter. Petugas memakai controller turunan dengan data yang lebih terbatas. */
 class AdopterController extends Controller
 {
     public function index(Request $request)
@@ -33,10 +33,10 @@ class AdopterController extends Controller
         abort_unless($user->hasRole('adopter'), 404);
 
         return view('admin.adopter.show', [
-            'user' => $user,
-            'profile' => $user->adopterProfile ?? new AdopterProfile(['user_id' => $user->id]),
+            'user'    => $user,
+            'profile' => $user->adopterProfile ?? new \App\Models\AdopterProfile(['user_id' => $user->id]),
             'adopsis' => $user->adopsis()->with('hewan')->latest()->get(),
-            'ringkas' => false,
+            'ringkas' => $this->area() === 'petugas',
         ]);
     }
 }

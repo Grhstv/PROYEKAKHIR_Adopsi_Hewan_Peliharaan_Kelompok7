@@ -3,33 +3,33 @@
 namespace App\Http\Controllers;
 
 use App\Models\Adopsi;
-use Illuminate\Http\RedirectResponse;
+use App\Models\Hewan;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
-/** Titik masuk /dashboard: mengarahkan setiap role ke dashboard miliknya. */
 class DashboardController extends Controller
 {
-    public function index(Request $request): RedirectResponse|View
+    public function index(Request $request)
     {
         $user = $request->user();
 
-        if ($user->hasRole('admin')) {
-            return redirect()->route('admin.dashboard');
-        }
-
-        if ($user->hasRole('penjual')) {
-            return view('penjual.dashboard', [
-                'totalHewan' => $user->hewans()->count(),
-                'totalTersedia' => $user->hewans()->where('status', 'tersedia')->count(),
-                'totalPengajuan' => Adopsi::where('pemilik_id', $user->id)->where('status', Adopsi::MENUNGGU)->count(),
-                'hewans' => $user->hewans()->with('kategori')->latest()->take(4)->get(),
+        if ($user->can('lihat dashboard admin')) {
+            return view('admin.dashboard', [
+                'totalHewan'     => Hewan::count(),
+                'totalTersedia'  => Hewan::tersedia()->count(),
+                'totalTeradopsi' => Hewan::where('status', Hewan::TERADOPSI)->count(),
+                'totalMenunggu'  => Adopsi::where('status', Adopsi::MENUNGGU)->count(),
+                'totalAdopter'   => User::role('adopter')->count(),
+                'terbaru'        => Adopsi::with(['user', 'hewan'])
+                                        ->where('status', Adopsi::MENUNGGU)->latest()->take(5)->get(),
             ]);
         }
 
+        $hitung = $user->adopsis()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+
         return view('dashboard', [
-            'sellerApplication' => $user->pengajuanPenjuals()->latest()->first(),
-            'hasAdoptionApplications' => $user->adopsis()->exists(),
+            'ringkasan' => $hitung,
+            'terakhir'  => $user->adopsis()->with('hewan')->latest()->take(5)->get(),
         ]);
     }
 }

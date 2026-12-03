@@ -10,7 +10,7 @@ use App\Models\HewanMutation;
 use App\Services\LaporanService;
 use Illuminate\Http\Request;
 
-/** Laporan keseluruhan untuk admin. */
+/** Laporan keseluruhan (admin). Petugas memakai controller turunan dengan jenis laporan operasional. */
 class LaporanController extends Controller
 {
     public function __construct(protected LaporanService $laporan) {}
@@ -18,7 +18,7 @@ class LaporanController extends Controller
     /** Jenis PDF yang boleh dicetak oleh area ini. */
     protected function jenisDiizinkan(): array
     {
-        return ['adopsi', 'status', 'adopter', 'hewan', 'aktivitas'];
+        return ['adopsi', 'status', 'adopter', 'hewan', 'aktivitas', 'operasional'];
     }
 
     public function index(Request $request)
@@ -36,19 +36,19 @@ class LaporanController extends Controller
             ->latest()->get();
 
         return view('admin.laporan.index', [
-            'adopsis' => $adopsis,
-            'mutations' => $mutations,
-            'ringkasan' => $this->laporan->ringkasanStatus($adopsis),
+            'adopsis'    => $adopsis,
+            'mutations'  => $mutations,
+            'ringkasan'  => $this->laporan->ringkasanStatus($adopsis),
             'ringkasanHewan' => [
-                'semua' => Hewan::count(),
-                'tersedia' => Hewan::where('status', Hewan::TERSEDIA)->count(),
-                'teradopsi' => Hewan::where('status', Hewan::TERADOPSI)->count(),
+                'semua'       => Hewan::count(),
+                'tersedia'    => Hewan::where('status', Hewan::TERSEDIA)->count(),
+                'teradopsi'   => Hewan::where('status', Hewan::TERADOPSI)->count(),
                 'ditambahkan' => $mutations->where('jenis', HewanMutation::DITAMBAHKAN)->count(),
-                'dihapus' => $mutations->where('jenis', HewanMutation::DIHAPUS)->count(),
+                'dihapus'     => $mutations->where('jenis', HewanMutation::DIHAPUS)->count(),
             ],
-            'jenisPdf' => collect(LaporanService::JENIS)->only($this->jenisDiizinkan()),
+            'jenisPdf'   => collect(LaporanService::JENIS)->only($this->jenisDiizinkan()),
             'periodeLabel' => $this->laporan->labelPeriode($dari, $sampai),
-            'pdfAktif' => LaporanService::tersedia(),
+            'pdfAktif'   => LaporanService::tersedia(),
         ]);
     }
 
@@ -63,18 +63,18 @@ class LaporanController extends Controller
         $log = ActivityLog::catat('laporan.cetak', 'Mencetak '.$judul.'.');
 
         $data = $this->laporan->data($jenis, $request) + [
-            'judul' => $judul,
-            'jenis' => $jenis,
-            'nomor' => $this->laporan->nomorLaporan($kode, $log?->id ?? 0),
-            'periode' => $this->laporan->labelPeriode($dari, $sampai),
-            'dicetakOleh' => $request->user()->name,
-            'dicetakPada' => now(),
+            'judul'        => $judul,
+            'jenis'        => $jenis,
+            'nomor'        => $this->laporan->nomorLaporan($kode, $log?->id ?? 0),
+            'periode'      => $this->laporan->labelPeriode($dari, $sampai),
+            'dicetakOleh'  => $request->user()->name,
+            'dicetakPada'  => now(),
         ];
 
         $view = match ($jenis) {
-            'adopsi', 'status' => 'pdf.laporan-adopsi',
-            'adopter' => 'pdf.laporan-adopter',
-            'hewan' => 'pdf.laporan-hewan',
+            'adopsi', 'status', 'operasional' => 'pdf.laporan-adopsi',
+            'adopter'   => 'pdf.laporan-adopter',
+            'hewan'     => 'pdf.laporan-hewan',
             'aktivitas' => 'pdf.laporan-aktivitas',
         };
 

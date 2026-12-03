@@ -7,7 +7,6 @@ use App\Models\Adopsi;
 use App\Models\Hewan;
 use App\Models\HewanMutation;
 use App\Models\User;
-use Barryvdh\DomPDF\PDF;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -20,11 +19,12 @@ class LaporanService
 
     /** Jenis => [judul, kode, hanya admin?] */
     public const JENIS = [
-        'adopsi' => ['Laporan Keseluruhan Adopsi', 'ADP', true],
-        'status' => ['Laporan Pengajuan Berdasarkan Status', 'STS', false],
-        'adopter' => ['Laporan Data Adopter', 'ADT', true],
-        'hewan' => ['Laporan Data Hewan', 'HWN', false],
-        'aktivitas' => ['Laporan Aktivitas Admin', 'AKT', true],
+        'adopsi'    => ['Laporan Keseluruhan Adopsi', 'ADP', true],
+        'status'    => ['Laporan Pengajuan Berdasarkan Status', 'STS', false],
+        'adopter'   => ['Laporan Data Adopter', 'ADT', true],
+        'hewan'     => ['Laporan Data Hewan', 'HWN', false],
+        'aktivitas' => ['Laporan Aktivitas Admin dan Petugas', 'AKT', true],
+        'operasional' => ['Laporan Operasional Petugas', 'OPR', false],
     ];
 
     public static function tersedia(): bool
@@ -62,12 +62,12 @@ class LaporanService
             ->latest();
 
         return match ($jenis) {
-            'adopsi' => [
-                'adopsis' => $adopsis = $adopsiQuery()->get(),
+            'adopsi', 'operasional' => [
+                'adopsis'   => $adopsis = $adopsiQuery()->get(),
                 'ringkasan' => $this->ringkasanStatus($adopsis),
             ],
             'status' => [
-                'adopsis' => $adopsis = $adopsiQuery()
+                'adopsis'   => $adopsis = $adopsiQuery()
                     ->when(in_array($status, [Adopsi::MENUNGGU, Adopsi::DISETUJUI, Adopsi::DITOLAK, Adopsi::DIBATALKAN], true),
                         fn ($q) => $q->where('status', $status))
                     ->get(),
@@ -103,10 +103,10 @@ class LaporanService
     public function ringkasanStatus(Collection $adopsis): array
     {
         return [
-            Adopsi::MENUNGGU => $adopsis->where('status', Adopsi::MENUNGGU)->count(),
-            Adopsi::DISETUJUI => $adopsis->where('status', Adopsi::DISETUJUI)->count(),
-            Adopsi::DITOLAK => $adopsis->where('status', Adopsi::DITOLAK)->count(),
-            Adopsi::DIBATALKAN => $adopsis->where('status', Adopsi::DIBATALKAN)->count(),
+            Adopsi::MENUNGGU    => $adopsis->where('status', Adopsi::MENUNGGU)->count(),
+            Adopsi::DISETUJUI   => $adopsis->where('status', Adopsi::DISETUJUI)->count(),
+            Adopsi::DITOLAK     => $adopsis->where('status', Adopsi::DITOLAK)->count(),
+            Adopsi::DIBATALKAN  => $adopsis->where('status', Adopsi::DIBATALKAN)->count(),
         ];
     }
 
@@ -121,7 +121,7 @@ class LaporanService
      *
      * @param  array<string, mixed>  $data
      */
-    public function pdf(string $view, array $data): PDF
+    public function pdf(string $view, array $data): \Barryvdh\DomPDF\PDF
     {
         abort_unless(self::tersedia(), 503, 'Fitur PDF belum aktif: jalankan "composer require barryvdh/laravel-dompdf".');
 
@@ -132,7 +132,7 @@ class LaporanService
 
     /**
      * Bukti pengajuan atau bukti persetujuan untuk satu pengajuan adopsi.
-     * Pemeriksaan hak akses (pemilik/admin) dilakukan di route/controller pemanggil.
+     * Pemeriksaan hak akses (pemilik/staf) dilakukan di route/controller pemanggil.
      */
     public function bukti(Adopsi $adopsi, string $tipe, string $dicetakOleh)
     {
@@ -145,10 +145,10 @@ class LaporanService
         $log = ActivityLog::catat('laporan.cetak', 'Mencetak '.$judul.' '.$adopsi->nomor.'.', $adopsi);
 
         return $this->pdf('pdf.bukti-adopsi', [
-            'judul' => $judul,
-            'tipe' => $tipe,
-            'adopsi' => $adopsi,
-            'nomor' => $this->nomorLaporan($tipe === 'pengajuan' ? 'BPA' : 'BPS', $log?->id ?? 0),
+            'judul'       => $judul,
+            'tipe'        => $tipe,
+            'adopsi'      => $adopsi,
+            'nomor'       => $this->nomorLaporan($tipe === 'pengajuan' ? 'BPA' : 'BPS', $log?->id ?? 0),
             'dicetakOleh' => $dicetakOleh,
             'dicetakPada' => now(),
         ])->download('bukti-'.$tipe.'-'.str_replace('/', '-', $adopsi->nomor).'.pdf');

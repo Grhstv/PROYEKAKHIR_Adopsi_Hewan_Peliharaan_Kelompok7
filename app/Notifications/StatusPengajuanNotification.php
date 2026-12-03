@@ -21,19 +21,19 @@ class StatusPengajuanNotification extends Notification
         $nama = $this->adopsi->hewan->nama;
 
         return $this->adopsi->status === Adopsi::DISETUJUI
-            ? "Pengajuanmu untuk {$nama} diterima. Pemilik akan menghubungimu melalui WhatsApp."
-            : "Pengajuanmu untuk {$nama} ditolak oleh pemilik.";
+            ? "Selamat! Pengajuan adopsi {$nama} disetujui."
+            : "Pengajuan adopsi {$nama} belum dapat disetujui.";
     }
 
     public function toMail(object $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject('Status pengajuan '.$this->adopsi->hewan->nama)
+            ->subject('Status pengajuan adopsi '.$this->adopsi->hewan->nama)
             ->greeting('Halo '.$notifiable->name.',')
             ->line($this->pesan());
 
         if ($this->adopsi->catatan_admin) {
-            $mail->line('Catatan: '.$this->adopsi->catatan_admin);
+            $mail->line('Catatan petugas: '.$this->adopsi->catatan_admin);
         }
 
         return $mail->action('Lihat pengajuan saya', url('/adopsi-saya'));
@@ -42,9 +42,8 @@ class StatusPengajuanNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'judul' => $this->adopsi->status === Adopsi::DISETUJUI ? 'Pengajuan diterima' : 'Pengajuan ditolak',
-            'pesan' => $this->pesan().($this->adopsi->catatan_admin ? ' Catatan: '.$this->adopsi->catatan_admin : ''),
-            'url' => route('adopsi.index'),
+            'judul'     => $this->adopsi->status === Adopsi::DISETUJUI ? 'Pengajuan disetujui' : 'Pengajuan ditolak',
+            'pesan'     => $this->pesan().($this->adopsi->catatan_admin ? ' Catatan: '.$this->adopsi->catatan_admin : ''),
             'adopsi_id' => $this->adopsi->id,
         ];
     }

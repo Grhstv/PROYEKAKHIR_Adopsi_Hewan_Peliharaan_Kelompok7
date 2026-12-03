@@ -6,7 +6,7 @@ use App\Models\PenitipanHewan;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Untuk pemilik: penitipan lama disetujui atau ditolak admin. */
+/** Untuk pemilik: penitipan hewan disetujui atau ditolak petugas. */
 class StatusPenitipanNotification extends Notification
 {
     public function __construct(public PenitipanHewan $penitipan) {}
@@ -33,17 +33,17 @@ class StatusPenitipanNotification extends Notification
             ->line($this->pesan());
 
         if ($this->penitipan->catatan_petugas) {
-            $mail->line('Catatan admin: '.$this->penitipan->catatan_petugas);
+            $mail->line('Catatan petugas: '.$this->penitipan->catatan_petugas);
         }
 
-        return $mail->action('Lihat dashboard', route('dashboard'));
+        return $mail->action('Lihat penitipan saya', url('/titip-hewan'));
     }
 
     public function toArray(object $notifiable): array
     {
         return [
-            'judul' => $this->penitipan->status === PenitipanHewan::DISETUJUI ? 'Penitipan disetujui' : 'Penitipan ditolak',
-            'pesan' => $this->pesan().($this->penitipan->catatan_petugas ? ' Catatan admin: '.$this->penitipan->catatan_petugas : ''),
+            'judul'        => $this->penitipan->status === PenitipanHewan::DISETUJUI ? 'Penitipan disetujui' : 'Penitipan ditolak',
+            'pesan'        => $this->pesan().($this->penitipan->catatan_petugas ? ' Catatan: '.$this->penitipan->catatan_petugas : ''),
             'penitipan_id' => $this->penitipan->id,
         ];
     }

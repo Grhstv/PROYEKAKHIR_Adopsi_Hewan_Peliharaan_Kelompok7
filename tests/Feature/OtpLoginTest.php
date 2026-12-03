@@ -19,7 +19,6 @@ class OtpLoginTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['otp.enabled' => true]);
         $this->seed(RolePermissionSeeder::class);
         Mail::fake();
     }
@@ -52,18 +51,14 @@ class OtpLoginTest extends TestCase
 
     public function test_otp_benar_masuk_ke_dashboard_sesuai_role(): void
     {
-        $this->loginLangkahSatu('admin');
-        $this->post('/verify-otp', ['otp' => $this->kode])->assertRedirect(route('dashboard', absolute: false));
-        $this->assertAuthenticated();
-        $this->get('/dashboard')->assertRedirect(route('admin.dashboard'));
-    }
-
-    public function test_penjual_masuk_ke_dashboard_penjual_setelah_verifikasi_otp(): void
-    {
-        $this->loginLangkahSatu('penjual');
-        $this->post('/verify-otp', ['otp' => $this->kode])->assertRedirect(route('dashboard', absolute: false));
-
-        $this->get('/dashboard')->assertOk()->assertSee('Kelola iklan dan pengajuan');
+        foreach (['admin' => 'admin.dashboard', 'petugas' => 'petugas.dashboard'] as $role => $tujuan) {
+            $this->loginLangkahSatu($role);
+            $this->post('/verify-otp', ['otp' => $this->kode])->assertRedirect(route('dashboard', absolute: false));
+            $this->assertAuthenticated();
+            $this->get('/dashboard')->assertRedirect(route($tujuan));
+            auth()->logout();
+            $this->flushSession();
+        }
     }
 
     public function test_otp_hanya_bisa_dipakai_sekali(): void

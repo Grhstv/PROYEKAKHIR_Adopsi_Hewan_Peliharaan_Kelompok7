@@ -78,6 +78,22 @@
             </div>
         </section>
 
+        @if($announcements->isNotEmpty())
+            <section class="mx-auto max-w-7xl px-5 pt-10 sm:px-8 lg:px-10" aria-label="Pengumuman PetHaven">
+                <div class="rounded-2xl border border-[#e4e9dc] bg-[#edf3e9] p-5 sm:p-7">
+                    <p class="text-xs font-bold uppercase tracking-[.16em] text-[#c87852]">Kabar komunitas</p>
+                    <div class="mt-4 grid gap-4 md:grid-cols-3">
+                        @foreach($announcements as $announcement)
+                            <article class="rounded-xl border border-white/80 bg-white/80 p-4">
+                                <h2 class="font-semibold text-[#314638]">{{ $announcement->title }}</h2>
+                                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#68766b]">{{ $announcement->body }}</p>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
         <section class="mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:px-10">
             <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                 <div>
@@ -146,7 +162,7 @@
                     <div>
                         <p class="text-xs font-bold uppercase tracking-[.18em] text-[#c8d8bd]">Langkah kecil, arti besar</p>
                         <h2 class="mt-3 max-w-md font-serif text-3xl font-semibold leading-tight sm:text-4xl">Membuka rumah, mengubah hidup.</h2>
-                        <p class="mt-4 max-w-md text-sm leading-6 text-[#d8e1d5]">Kenali kebutuhan dan harga mereka, lalu ajukan melalui PetHaven. Pemilik akan menghubungimu melalui WhatsApp setelah menerima pengajuan.</p>
+                        <p class="mt-4 max-w-md text-sm leading-6 text-[#d8e1d5]">Luangkan waktu untuk mengenal kebutuhan dan kepribadian mereka sebelum mengajukan adopsi.</p>
                         <a href="{{ route('hewan.index') }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#f1c39f] px-5 py-3 text-sm font-bold text-[#334739] transition hover:bg-[#f7d3b6]">
                             Temukan sahabatmu <span aria-hidden="true">→</span>
                         </a>

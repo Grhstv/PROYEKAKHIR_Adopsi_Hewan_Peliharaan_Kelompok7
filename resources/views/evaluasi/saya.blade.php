@@ -14,7 +14,7 @@
                     </div>
 
                     @if ($e->catatan_petugas)
-                        <p class="mt-3 rounded bg-[#f3f5ef] p-3 text-sm text-gray-700"><strong>Tindak lanjut admin:</strong> {{ $e->catatan_petugas }}</p>
+                        <p class="mt-3 rounded bg-[#f3f5ef] p-3 text-sm text-gray-700"><strong>Tindak lanjut petugas:</strong> {{ $e->catatan_petugas }}</p>
                     @endif
 
                     @if ($e->status !== \App\Models\AdopsiEvaluasi::SELESAI)

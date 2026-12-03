@@ -32,7 +32,7 @@
                             <p class="mt-3 whitespace-pre-line rounded bg-gray-50 p-3 text-sm text-gray-700">{{ $p->deskripsi }}</p>
                             @if ($p->kesehatan)<p class="mt-2 text-sm text-gray-600"><strong>Kesehatan:</strong> {{ $p->kesehatan }}</p>@endif
                             <p class="mt-2 text-sm text-gray-600"><strong>Alasan menitipkan:</strong> {{ $p->alasan_titip }}</p>
-                            @if ($p->catatan_petugas)<p class="mt-2 text-sm text-gray-600"><strong>Catatan admin:</strong> {{ $p->catatan_petugas }}</p>@endif
+                            @if ($p->catatan_petugas)<p class="mt-2 text-sm text-gray-600"><strong>Catatan:</strong> {{ $p->catatan_petugas }}</p>@endif
                             @if ($p->pemroses)<p class="mt-1 text-xs text-gray-500">Diproses oleh {{ $p->pemroses->name }} pada {{ $p->diproses_at?->format('d/m/Y H:i') }}</p>@endif
                         </div>
                     </div>
@@ -41,12 +41,12 @@
                         <div class="mt-4 grid gap-3 sm:grid-cols-2">
                             <form method="POST" action="{{ route($rp.'.penitipan.setujui', $p) }}" class="flex gap-2">
                                 @csrf
-                                <input type="text" name="catatan_admin" placeholder="Catatan admin (opsional)" maxlength="500" class="w-full rounded-md border-gray-300 text-sm">
+                                <input type="text" name="catatan" placeholder="Catatan (opsional)" maxlength="500" class="w-full rounded-md border-gray-300 text-sm">
                                 <button class="rounded-md bg-green-600 px-4 text-sm font-semibold text-white hover:bg-green-500">Setujui</button>
                             </form>
                             <form method="POST" action="{{ route($rp.'.penitipan.tolak', $p) }}" class="flex gap-2">
                                 @csrf
-                                <input type="text" name="catatan_admin" placeholder="Alasan penolakan (wajib)" maxlength="500" required class="w-full rounded-md border-gray-300 text-sm">
+                                <input type="text" name="catatan" placeholder="Alasan penolakan (wajib)" maxlength="500" required class="w-full rounded-md border-gray-300 text-sm">
                                 <button class="rounded-md bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-500">Tolak</button>
                             </form>
                         </div>

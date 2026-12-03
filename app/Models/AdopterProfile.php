@@ -9,20 +9,20 @@ class AdopterProfile extends Model
 {
     public const TEMPAT_TINGGAL = [
         'rumah_sendiri' => 'Rumah sendiri',
-        'kontrakan' => 'Kontrakan',
-        'kos' => 'Kos',
-        'apartemen' => 'Apartemen',
+        'kontrakan'     => 'Kontrakan',
+        'kos'           => 'Kos',
+        'apartemen'     => 'Apartemen',
     ];
 
     public const STATUS_KEPEMILIKAN = [
-        'milik_sendiri' => 'Milik sendiri',
-        'sewa' => 'Sewa / kontrak',
+        'milik_sendiri'  => 'Milik sendiri',
+        'sewa'           => 'Sewa / kontrak',
         'milik_keluarga' => 'Milik keluarga',
     ];
 
     public const PENGALAMAN = [
         'belum_pernah' => 'Belum pernah',
-        'pernah' => 'Pernah',
+        'pernah'       => 'Pernah',
         'berpengalaman' => 'Berpengalaman',
     ];
 
@@ -44,8 +44,8 @@ class AdopterProfile extends Model
     protected function casts(): array
     {
         return [
-            'tanggal_lahir' => 'date',
-            'persetujuan_keluarga' => 'boolean',
+            'tanggal_lahir'           => 'date',
+            'persetujuan_keluarga'    => 'boolean',
             'jumlah_anggota_keluarga' => 'integer',
             'jumlah_hewan_dipelihara' => 'integer',
         ];

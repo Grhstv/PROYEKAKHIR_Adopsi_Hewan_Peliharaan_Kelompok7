@@ -3,7 +3,7 @@
 
     <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <p class="mb-6 text-sm text-gray-600">
-            Data ini hanya dapat dilihat oleh Anda dan admin yang memproses pengajuan adopsi.
+            Data ini hanya dapat dilihat oleh Anda dan petugas/admin shelter yang memproses pengajuan adopsi.
             Kami tidak meminta NIK atau dokumen identitas.
         </p>
 

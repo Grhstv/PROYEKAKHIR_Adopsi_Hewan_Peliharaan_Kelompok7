@@ -3,14 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Models\Adopsi;
-use App\Models\AdopsiEvaluasi;
 use App\Models\Hewan;
-use App\Models\HewanMutation;
-use App\Notifications\CatatanPengajuanNotification;
-use App\Notifications\StatusPengajuanNotification;
-use App\Services\Notifikasi;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,66 +14,40 @@ class AdopsiController extends Controller
     public function index(Request $request)
     {
         $status = $request->input('status', Adopsi::MENUNGGU);
-        $cari = trim((string) $request->input('cari'));
 
-        $adopsis = Adopsi::with(['user.adopterProfile', 'hewan.kategori', 'pemroses'])
-            ->whereNull('pemilik_id')
+        $adopsis = Adopsi::with(['user', 'hewan.kategori'])
             ->when(in_array($status, [Adopsi::MENUNGGU, Adopsi::DISETUJUI, Adopsi::DITOLAK, Adopsi::DIBATALKAN], true),
                 fn ($q) => $q->where('status', $status))
-            ->when($cari !== '', function ($q) use ($cari) {
-                $pola = '%'.mb_strtolower($cari).'%';
-                $q->where(function ($w) use ($pola) {
-                    $w->whereHas('user', fn ($u) => $u->whereRaw('LOWER(name) LIKE ?', [$pola]))
-                        ->orWhereHas('hewan', fn ($h) => $h->whereRaw('LOWER(nama) LIKE ?', [$pola]));
-                });
-            })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.adopsi.index', compact('adopsis', 'status', 'cari'));
+        return view('admin.adopsi.index', compact('adopsis', 'status'));
     }
 
-    public function setujui(Request $request, Adopsi $adopsi)
+    public function setujui(Request $request, Adopsi $adopsi): RedirectResponse
     {
         $data = $request->validate(['catatan' => ['nullable', 'string', 'max:500']]);
 
-        $galat = DB::transaction(function () use ($adopsi, $data, $request) {
+        $galat = DB::transaction(function () use ($adopsi, $data) {
             $a = Adopsi::whereKey($adopsi->id)->lockForUpdate()->firstOrFail();
-            abort_unless($a->pemilik_id === null, 404);
             if ($a->status !== Adopsi::MENUNGGU) {
                 return 'Pengajuan ini sudah diproses.';
             }
 
             $h = Hewan::whereKey($a->hewan_id)->lockForUpdate()->firstOrFail();
-            if ($h->status !== Hewan::TERSEDIA) {
-                return 'Hewan sudah tidak tersedia.';
+            if (! in_array($h->status, [Hewan::TERSEDIA, Hewan::DALAM_PROSES_SELEKSI], true)) {
+                return 'Hewan tidak berada dalam proses seleksi.';
             }
 
             $a->update([
                 'status' => Adopsi::DISETUJUI,
+                'adoption_fee' => $h->adoption_fee,
+                'fee_status' => $h->adoption_fee > 0 ? 'pending' : 'not_required',
                 'catatan_admin' => $data['catatan'] ?? null,
                 'diproses_at' => now(),
-                'diproses_oleh' => $request->user()->id,
             ]);
-            $h->update(['status' => Hewan::TERADOPSI]);
-            HewanMutation::create([
-                'hewan_id' => $h->id,
-                'nama_hewan' => $h->nama,
-                'jenis' => HewanMutation::TERADOPSI,
-                'user_id' => $request->user()->id,
-                'keterangan' => 'Hewan diadopsi oleh '.$a->user->name.'.',
-            ]);
-
-            // Jadwal evaluasi pascaadopsi.
-            foreach (AdopsiEvaluasi::JADWAL_HARI as $i => $hari) {
-                AdopsiEvaluasi::create([
-                    'adopsi_id' => $a->id,
-                    'urutan' => $i + 1,
-                    'jadwal_at' => now()->addDays($hari)->toDateString(),
-                    'status' => AdopsiEvaluasi::DIJADWALKAN,
-                ]);
-            }
+            $h->update(['status' => Hewan::DALAM_PROSES_SELEKSI]);
 
             // Pengajuan lain untuk hewan yang sama otomatis ditolak.
             Adopsi::where('hewan_id', $h->id)
@@ -88,25 +57,16 @@ class AdopsiController extends Controller
                     'status' => Adopsi::DITOLAK,
                     'catatan_admin' => 'Hewan sudah diadopsi oleh pemohon lain.',
                     'diproses_at' => now(),
-                    'diproses_oleh' => $request->user()->id,
                 ]);
 
             return null;
         });
 
-        if (! $galat) {
-            $adopsi->refresh()->load(['user', 'hewan']);
-            ActivityLog::catat('pengajuan.status', 'Menyetujui pengajuan '.$adopsi->nomor.' ('.$adopsi->hewan->nama.').', $adopsi);
-            Notifikasi::kirim($adopsi->user, new StatusPengajuanNotification($adopsi));
-        }
-
-        return back()->with($galat ? 'error' : 'success', $galat ?? 'Pengajuan disetujui. Hewan ditandai teradopsi.');
+        return back()->with($galat ? 'error' : 'success', $galat ?? 'Pengajuan disetujui. Tunggu pembayaran (jika ada) dan konfirmasi penerimaan.');
     }
 
-    public function tolak(Request $request, Adopsi $adopsi)
+    public function tolak(Request $request, Adopsi $adopsi): RedirectResponse
     {
-        abort_unless($adopsi->pemilik_id === null, 404);
-
         $data = $request->validate(['catatan' => ['required', 'string', 'max:500']], [
             'catatan.required' => 'Alasan penolakan wajib diisi.',
         ]);
@@ -119,34 +79,39 @@ class AdopsiController extends Controller
             'status' => Adopsi::DITOLAK,
             'catatan_admin' => $data['catatan'],
             'diproses_at' => now(),
-            'diproses_oleh' => $request->user()->id,
         ]);
-
-        $adopsi->load(['user', 'hewan']);
-        ActivityLog::catat('pengajuan.status', 'Menolak pengajuan '.$adopsi->nomor.' ('.$adopsi->hewan->nama.').', $adopsi);
-        Notifikasi::kirim($adopsi->user, new StatusPengajuanNotification($adopsi));
+        if (! $adopsi->hewan->adopsis()
+            ->whereIn('status', [Adopsi::MENUNGGU, Adopsi::DISETUJUI])
+            ->where('id', '!=', $adopsi->id)
+            ->exists()) {
+            $adopsi->hewan()->where('status', Hewan::DALAM_PROSES_SELEKSI)->update(['status' => Hewan::TERSEDIA]);
+        }
 
         return back()->with('success', 'Pengajuan ditolak.');
     }
 
-    /** Catatan untuk adopter pada pengajuan yang masih menunggu (tanpa mengubah status). */
-    public function catatan(Request $request, Adopsi $adopsi)
+    public function markFeePaid(Request $request, Adopsi $adopsi): RedirectResponse
     {
-        abort_unless($adopsi->pemilik_id === null, 404);
-
-        $data = $request->validate(['catatan' => ['required', 'string', 'max:500']], [
-            'catatan.required' => 'Isi catatan wajib diisi.',
+        $data = $request->validate([
+            'payment_reference' => ['required', 'string', 'max:255'],
         ]);
 
-        if ($adopsi->status !== Adopsi::MENUNGGU) {
-            return back()->with('error', 'Catatan hanya dapat diberikan pada pengajuan yang masih menunggu.');
-        }
+        DB::transaction(function () use ($adopsi, $data) {
+            $lockedAdopsi = Adopsi::query()->lockForUpdate()->findOrFail($adopsi->id);
+            abort_unless(
+                $lockedAdopsi->status === Adopsi::DISETUJUI
+                    && $lockedAdopsi->adoption_fee > 0
+                    && $lockedAdopsi->fee_status === 'pending',
+                409,
+                'Pengajuan ini tidak menunggu verifikasi pembayaran.'
+            );
 
-        $adopsi->update(['catatan_admin' => $data['catatan']]);
-        $adopsi->load(['user', 'hewan']);
-        ActivityLog::catat('pengajuan.catatan', 'Memberi catatan pada pengajuan '.$adopsi->nomor.'.', $adopsi);
-        Notifikasi::kirim($adopsi->user, new CatatanPengajuanNotification($adopsi));
+            $lockedAdopsi->update([
+                'fee_status' => 'paid',
+                'payment_reference' => $data['payment_reference'],
+            ]);
+        });
 
-        return back()->with('success', 'Catatan dikirim ke adopter.');
+        return back()->with('success', 'Pembayaran biaya pengganti ditandai terverifikasi.');
     }
 }

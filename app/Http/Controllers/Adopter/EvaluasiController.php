@@ -31,15 +31,15 @@ class EvaluasiController extends Controller
             'laporan_adopter' => ['required', 'string', 'min:10', 'max:1000'],
         ], [
             'laporan_adopter.required' => 'Ceritakan kondisi hewan saat ini.',
-            'laporan_adopter.min' => 'Laporan minimal :min karakter.',
+            'laporan_adopter.min'      => 'Laporan minimal :min karakter.',
         ]);
 
         $evaluasi->update([
             'laporan_adopter' => $data['laporan_adopter'],
-            'dilaporkan_at' => now(),
-            'status' => AdopsiEvaluasi::MENUNGGU_ADMIN,
+            'dilaporkan_at'   => now(),
+            'status'          => AdopsiEvaluasi::MENUNGGU_PETUGAS,
         ]);
 
-        return back()->with('success', 'Terima kasih, laporan kondisi hewan terkirim ke admin.');
+        return back()->with('success', 'Terima kasih, laporan kondisi hewan terkirim ke petugas.');
     }
 }

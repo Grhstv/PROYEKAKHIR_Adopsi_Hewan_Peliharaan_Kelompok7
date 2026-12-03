@@ -13,7 +13,6 @@ use Illuminate\View\View;
 class OtpController extends Controller
 {
     public const SESSION_USER = 'otp.user_id';
-
     public const SESSION_REMEMBER = 'otp.remember';
 
     public function __construct(private OtpService $otp) {}
@@ -26,10 +25,10 @@ class OtpController extends Controller
         }
 
         return view('auth.verify-otp', [
-            'email' => $this->maskEmail($user->email),
-            'ttl' => config('otp.ttl_minutes'),
-            'cooldown' => $this->otp->cooldownRemaining($user),
-            'sisa' => $this->otp->sisaPercobaan($user),
+            'email'     => $this->maskEmail($user->email),
+            'ttl'       => config('otp.ttl_minutes'),
+            'cooldown'  => $this->otp->cooldownRemaining($user),
+            'sisa'      => $this->otp->sisaPercobaan($user),
         ]);
     }
 
@@ -39,7 +38,7 @@ class OtpController extends Controller
             'otp' => ['required', 'digits:'.config('otp.length')],
         ], [
             'otp.required' => 'Kode OTP wajib diisi.',
-            'otp.digits' => 'Kode OTP harus berupa :digits digit angka.',
+            'otp.digits'   => 'Kode OTP harus berupa :digits digit angka.',
         ]);
 
         $user = $this->pendingUser($request);
@@ -52,7 +51,7 @@ class OtpController extends Controller
         if ($hasil !== OtpService::OK) {
             $pesan = match ($hasil) {
                 OtpService::EXPIRED => 'Kode OTP sudah kedaluwarsa. Kirim ulang kode baru.',
-                OtpService::LOCKED => 'Terlalu banyak percobaan salah. Kirim ulang kode baru untuk melanjutkan.',
+                OtpService::LOCKED  => 'Terlalu banyak percobaan salah. Kirim ulang kode baru untuk melanjutkan.',
                 OtpService::NOT_FOUND => 'Kode OTP tidak ditemukan atau sudah digunakan. Kirim ulang kode baru.',
                 default => 'Kode OTP salah. Sisa percobaan: '.$this->otp->sisaPercobaan($user).'.',
             };

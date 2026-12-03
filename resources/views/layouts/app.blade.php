@@ -32,12 +32,9 @@
             </main>
 
             <footer class="border-t border-[#e5e8df] bg-white">
-                <div class="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-sm text-[#788176] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+                <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-7 text-sm text-[#788176] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
                     <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold text-[#365b45]"><x-paw-mark class="h-5 w-5" /> {{ config('app.name', 'PetHaven') }}</a>
-                    <div class="flex flex-col gap-1 sm:items-end">
-                        <a href="https://wa.me/{{ config('contact.admin_whatsapp', '6285704774782') }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#365b45] hover:underline">Hubungi admin via WhatsApp: 085704774782</a>
-                        <p>&copy; {{ date('Y') }} PetHaven. Setiap sahabat layak mendapat rumah yang penuh kasih.</p>
-                    </div>
+                    <p>&copy; {{ date('Y') }} PetHaven. Setiap sahabat layak mendapat rumah yang penuh kasih.</p>
                 </div>
             </footer>
         </div>

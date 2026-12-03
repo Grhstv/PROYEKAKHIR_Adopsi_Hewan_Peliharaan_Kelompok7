@@ -11,7 +11,7 @@
     <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         @unless ($profile->exists && $profile->isComplete())
             <div class="mb-6 rounded-md border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
-                Profil lengkap membantu admin meninjau pengajuan adopsi dan informasi pemilik.
+                Profil adopter wajib lengkap sebelum Anda dapat mengajukan adopsi.
             </div>
         @endunless
         @include('adopter.profile._detail', ['profile' => $profile, 'user' => $user])

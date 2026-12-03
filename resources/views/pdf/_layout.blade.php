@@ -54,7 +54,7 @@
         <table class="ttd">
             <tr>
                 <td>Mengetahui,<br>Admin PetHaven<div class="garis">(............................)</div></td>
-                <td>{{ $dicetakPada->translatedFormat('d F Y') }}<br>Admin Pencetak<div class="garis">{{ $dicetakOleh }}</div></td>
+                <td>{{ $dicetakPada->translatedFormat('d F Y') }}<br>Petugas Pencetak<div class="garis">{{ $dicetakOleh }}</div></td>
             </tr>
         </table>
     @endif

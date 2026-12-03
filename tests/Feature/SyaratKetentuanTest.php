@@ -72,7 +72,7 @@ class SyaratKetentuanTest extends TestCase
     {
         return [
             'adopter' => ['adopter'],
-            'penjual' => ['penjual'],
+            'petugas' => ['petugas'],
         ];
     }
 

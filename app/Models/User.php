@@ -33,38 +33,28 @@ class User extends Authenticatable
         return $this->hasMany(Adopsi::class);
     }
 
-    public function hewanDisukai(): BelongsToMany
+    public function rescuerApplication(): HasOne
     {
-        return $this->belongsToMany(Hewan::class, 'hewan_likes')->withTimestamps();
+        return $this->hasOne(RescuerApplication::class);
     }
 
-    public function adopterProfile(): HasOne
+    public function conversationsAsAdopter(): HasMany
     {
-        return $this->hasOne(AdopterProfile::class);
+        return $this->hasMany(Conversation::class, 'adopter_id');
     }
 
-    public function pengajuanPenjuals(): HasMany
+    public function conversationsAsRescuer(): HasMany
     {
-        return $this->hasMany(PengajuanPenjual::class);
+        return $this->hasMany(Conversation::class, 'rescuer_id');
     }
 
-    public function hewans(): HasMany
+    public function favoriteHewans(): BelongsToMany
     {
-        return $this->hasMany(Hewan::class, 'pemilik_id');
+        return $this->belongsToMany(Hewan::class, 'favorites')->withTimestamps();
     }
 
-    public function penitipans(): HasMany
+    public function ambassadorProfile(): HasOne
     {
-        return $this->hasMany(PenitipanHewan::class);
-    }
-
-    public function otpVerifications(): HasMany
-    {
-        return $this->hasMany(OtpVerification::class);
-    }
-
-    public function activityLogs(): HasMany
-    {
-        return $this->hasMany(ActivityLog::class);
+        return $this->hasOne(AmbassadorProfile::class);
     }
 }

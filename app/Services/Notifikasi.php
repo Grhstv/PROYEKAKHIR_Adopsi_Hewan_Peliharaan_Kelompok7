@@ -19,9 +19,9 @@ class Notifikasi
         }
     }
 
-    /** Seluruh admin aktif. */
-    public static function admin()
+    /** Seluruh admin dan petugas. */
+    public static function staf()
     {
-        return User::role('admin')->get();
+        return User::role(['admin', 'petugas'])->get();
     }
 }

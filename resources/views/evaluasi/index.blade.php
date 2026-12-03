@@ -31,7 +31,7 @@
                                 <option value="{{ $k }}" @selected($e->status === $k)>{{ $l }}</option>
                             @endforeach
                         </select>
-                        <input type="text" name="catatan_admin" value="{{ $e->catatan_petugas }}" placeholder="Catatan admin / tindak lanjut" maxlength="1000" class="rounded-md border-gray-300 text-sm">
+                        <input type="text" name="catatan_petugas" value="{{ $e->catatan_petugas }}" placeholder="Catatan petugas / tindak lanjut" maxlength="1000" class="rounded-md border-gray-300 text-sm">
                         <button class="rounded-md bg-gray-800 px-4 text-sm font-semibold text-white">Simpan</button>
                     </form>
                 </div>

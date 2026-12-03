@@ -14,7 +14,7 @@
 
         <section class="rounded-lg bg-white p-6 shadow">
             <h3 class="font-semibold text-gray-800">Role &amp; hak akses</h3>
-            <p class="mt-2 text-sm text-gray-600">Ubah role pengguna (customer/adopter, penjual, admin).</p>
+            <p class="mt-2 text-sm text-gray-600">Ubah role pengguna (adopter, petugas, admin).</p>
             <a href="{{ route('admin.pengguna.index') }}" class="mt-3 inline-block rounded-md bg-[#365b45] px-4 py-2 text-sm font-semibold text-white hover:bg-[#294936]">Kelola role pengguna</a>
         </section>
 

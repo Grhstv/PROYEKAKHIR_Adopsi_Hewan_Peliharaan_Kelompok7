@@ -12,25 +12,23 @@ class ActivityLog extends Model
 
     /** Label tampilan untuk setiap jenis aksi. */
     public const AKSI = [
-        'login' => 'Login',
-        'logout' => 'Logout',
-        'hewan.tambah' => 'Tambah hewan',
-        'hewan.ubah' => 'Ubah hewan',
-        'hewan.hapus' => 'Hapus hewan',
-        'hewan.galeri' => 'Galeri hewan',
-        'pengajuan.baru' => 'Pengajuan baru',
-        'pengajuan.status' => 'Status pengajuan',
-        'pengajuan.catatan' => 'Catatan pengajuan',
-        'adopter.ubah' => 'Ubah data adopter',
-        'role.ubah' => 'Ubah role pengguna',
-        'pengguna.sandi' => 'Ubah kata sandi pengguna',
-        'pengguna.hapus' => 'Hapus akun pengguna',
-        'petugas.kelola' => 'Perubahan akun (riwayat lama)',
-        'syarat.ubah' => 'Ubah syarat & ketentuan',
-        'evaluasi.ubah' => 'Evaluasi pascaadopsi',
-        'laporan.cetak' => 'Cetak laporan',
-        'penitipan.baru' => 'Penitipan hewan baru',
-        'penitipan.status' => 'Status penitipan hewan',
+        'login'              => 'Login',
+        'logout'             => 'Logout',
+        'hewan.tambah'       => 'Tambah hewan',
+        'hewan.ubah'         => 'Ubah hewan',
+        'hewan.hapus'        => 'Hapus hewan',
+        'hewan.galeri'       => 'Galeri hewan',
+        'pengajuan.baru'     => 'Pengajuan baru',
+        'pengajuan.status'   => 'Status pengajuan',
+        'pengajuan.catatan'  => 'Catatan pengajuan',
+        'adopter.ubah'       => 'Ubah data adopter',
+        'role.ubah'          => 'Ubah role pengguna',
+        'petugas.kelola'     => 'Kelola petugas',
+        'syarat.ubah'        => 'Ubah syarat & ketentuan',
+        'evaluasi.ubah'      => 'Evaluasi pascaadopsi',
+        'laporan.cetak'      => 'Cetak laporan',
+        'penitipan.baru'     => 'Penitipan hewan baru',
+        'penitipan.status'   => 'Status penitipan hewan',
     ];
 
     /**
@@ -43,12 +41,12 @@ class ActivityLog extends Model
             $user ??= auth()->user();
 
             return static::create([
-                'user_id' => $user?->id,
-                'aksi' => $aksi,
-                'deskripsi' => mb_substr($deskripsi, 0, 500),
+                'user_id'      => $user?->id,
+                'aksi'         => $aksi,
+                'deskripsi'    => mb_substr($deskripsi, 0, 500),
                 'subject_type' => $subject ? $subject::class : null,
-                'subject_id' => $subject?->getKey(),
-                'ip_address' => request()?->ip(),
+                'subject_id'   => $subject?->getKey(),
+                'ip_address'   => request()?->ip(),
             ]);
         } catch (\Throwable $e) {
             report($e);

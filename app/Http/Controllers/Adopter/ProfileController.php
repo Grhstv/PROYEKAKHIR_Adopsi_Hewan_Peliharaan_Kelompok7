@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Profil adopter milik sendiri. Data pribadi hanya dapat dibuka pemilik dan admin berwenang. */
+/** Profil adopter milik sendiri. Data pribadi hanya dapat dibuka pemilik dan staf berwenang. */
 class ProfileController extends Controller
 {
     public function show(Request $request): View
@@ -26,7 +26,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $profile = $user->adopterProfile ?? new AdopterProfile([
-            'user_id' => $user->id,
+            'user_id'      => $user->id,
             'nama_lengkap' => $user->name,
         ]);
 
@@ -60,7 +60,7 @@ class ProfileController extends Controller
                 : 'Profil tersimpan, tetapi masih ada data yang belum lengkap.');
     }
 
-    /** Foto lingkungan: hanya pemilik atau admin dengan izin "lihat detail adopter". */
+    /** Foto lingkungan: hanya pemilik atau staf dengan izin "lihat detail adopter". */
     public function foto(Request $request, AdopterProfile $profile): StreamedResponse
     {
         $boleh = $request->user()->id === $profile->user_id || $request->user()->can('lihat detail adopter');

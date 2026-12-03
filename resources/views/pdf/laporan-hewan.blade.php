@@ -34,7 +34,7 @@
 
     <h2>Riwayat bertambah dan berkurang hewan</h2>
     <table class="data">
-        <thead><tr><th>Tanggal</th><th>Hewan</th><th>Perubahan</th><th>Admin</th><th>Keterangan</th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Hewan</th><th>Perubahan</th><th>Petugas</th><th>Keterangan</th></tr></thead>
         <tbody>
             @forelse ($mutations as $m)
                 <tr>

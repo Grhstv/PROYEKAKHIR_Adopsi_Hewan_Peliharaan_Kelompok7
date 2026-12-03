@@ -15,7 +15,7 @@
         </div>
 
         <form method="GET" action="{{ route('hewan.index') }}" class="mt-8 rounded-2xl border border-[#e6e8df] bg-white p-4 shadow-sm sm:p-5">
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
                 <div class="relative">
                     <label for="filter-cari" class="sr-only">Cari nama atau ras</label>
                     <svg class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#929c91]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -42,23 +42,16 @@
                     <label for="filter-status" class="sr-only">Pilih status</label>
                     <select id="filter-status" name="status" class="h-12 w-full rounded-xl border-[#e3e7df] text-sm text-[#526055] focus:border-[#78977a] focus:ring-[#78977a]">
                         <option value="tersedia" @selected($status === 'tersedia')>Siap diadopsi</option>
+                        <option value="dalam_proses_seleksi" @selected($status === 'dalam_proses_seleksi')>Dalam proses seleksi</option>
                         <option value="teradopsi" @selected($status === 'teradopsi')>Sudah diadopsi</option>
                         <option value="semua" @selected($status === 'semua')>Semua status</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="filter-tipe-iklan" class="sr-only">Pilih jenis iklan</label>
-                    <select id="filter-tipe-iklan" name="tipe_iklan" class="h-12 w-full rounded-xl border-[#e3e7df] text-sm text-[#526055] focus:border-[#78977a] focus:ring-[#78977a]">
-                        <option value="">Gratis &amp; berbayar</option>
-                        <option value="gratis" @selected($tipeIklan === 'gratis')>Gratis</option>
-                        <option value="berbayar" @selected($tipeIklan === 'berbayar')>Berbayar</option>
                     </select>
                 </div>
                 <button class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#365b45] px-5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2">
                     Terapkan <span aria-hidden="true">→</span>
                 </button>
             </div>
-            @if (request()->hasAny(['cari', 'kategori', 'jenis_kelamin', 'tipe_iklan']) || $status !== 'tersedia')
+            @if (request()->hasAny(['cari', 'kategori', 'jenis_kelamin']) || $status !== 'tersedia')
                 <a href="{{ route('hewan.index') }}" class="mt-3 inline-flex text-xs font-semibold text-[#7b887c] underline decoration-[#cad3c8] underline-offset-4 hover:text-[#365b45]">Hapus semua filter</a>
             @endif
         </form>

@@ -8,18 +8,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AdopsiEvaluasi extends Model
 {
     public const DIJADWALKAN = 'dijadwalkan';
-
-    public const MENUNGGU_ADMIN = 'menunggu_petugas';
-
+    public const MENUNGGU_PETUGAS = 'menunggu_petugas';
     public const PERLU_TINDAK_LANJUT = 'perlu_tindak_lanjut';
-
     public const SELESAI = 'selesai';
 
     public const STATUS = [
-        self::DIJADWALKAN => 'Dijadwalkan',
-        self::MENUNGGU_ADMIN => 'Menunggu tinjauan admin',
+        self::DIJADWALKAN        => 'Dijadwalkan',
+        self::MENUNGGU_PETUGAS   => 'Menunggu tinjauan petugas',
         self::PERLU_TINDAK_LANJUT => 'Perlu tindak lanjut',
-        self::SELESAI => 'Selesai',
+        self::SELESAI            => 'Selesai',
     ];
 
     /** Jarak hari evaluasi setelah persetujuan adopsi. */
@@ -35,7 +32,7 @@ class AdopsiEvaluasi extends Model
     protected function casts(): array
     {
         return [
-            'jadwal_at' => 'date',
+            'jadwal_at'     => 'date',
             'dilaporkan_at' => 'datetime',
             'dievaluasi_at' => 'datetime',
         ];
@@ -46,7 +43,7 @@ class AdopsiEvaluasi extends Model
         return $this->belongsTo(Adopsi::class);
     }
 
-    public function pemroses(): BelongsTo
+    public function petugas(): BelongsTo
     {
         return $this->belongsTo(User::class, 'petugas_id');
     }

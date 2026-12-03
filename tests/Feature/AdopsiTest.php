@@ -7,7 +7,6 @@ use App\Models\Hewan;
 use App\Models\Kategori;
 use App\Models\User;
 use Database\Seeders\HewanSeeder;
-use Database\Seeders\HewanTambahanSeeder;
 use Database\Seeders\KategoriSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,24 +31,7 @@ class AdopsiTest extends TestCase
         $u = User::factory()->create();
         $u->assignRole($role);
 
-        if ($role === 'adopter') {
-            $u->adopterProfile()->create(self::profilLengkap());
-        }
-
         return $u;
-    }
-
-    public static function profilLengkap(): array
-    {
-        return [
-            'nama_lengkap' => 'Adopter Uji', 'no_telepon' => '081234567890', 'tanggal_lahir' => '1995-05-05',
-            'pekerjaan' => 'Karyawan', 'alamat' => 'Jl. Mawar No. 1', 'provinsi' => 'Jawa Timur',
-            'kabupaten_kota' => 'Bangkalan', 'kecamatan' => 'Bangkalan', 'kode_pos' => '69112',
-            'jenis_tempat_tinggal' => 'rumah_sendiri', 'status_kepemilikan' => 'milik_sendiri',
-            'jumlah_anggota_keluarga' => 3, 'persetujuan_keluarga' => true, 'pengalaman' => 'pernah',
-            'jumlah_hewan_dipelihara' => 1, 'alasan_adopsi' => 'Ingin merawat hewan dengan penuh kasih.',
-            'kesiapan_kebutuhan' => 'Siap biaya makanan dan dokter hewan.',
-        ];
     }
 
     private function hewan(string $status = 'tersedia'): Hewan
@@ -68,10 +50,8 @@ class AdopsiTest extends TestCase
         return [
             'alasan' => 'Saya ingin merawatnya dengan penuh kasih sayang.',
             'tempat_tinggal' => 'rumah_sendiri', 'pengalaman' => 'pernah',
-            'jumlah_anggota_keluarga' => 3, 'persetujuan_keluarga' => true,
-            'jumlah_hewan_dipelihara' => 1,
-            'kesiapan_kebutuhan' => 'Saya menyiapkan tempat aman, biaya rutin, waktu perawatan, dan pemeriksaan kesehatan.',
-            'no_telepon' => '081234567890', 'setuju' => '1', 'setuju_syarat' => '1',
+            'no_telepon' => '081234567890', 'setuju' => '1',
+            'setuju_syarat_ketentuan' => '1',
         ];
     }
 
@@ -112,19 +92,8 @@ class AdopsiTest extends TestCase
         $this->assertDatabaseHas('hewans', ['nama' => 'Poppy']);
         $this->assertDatabaseHas('hewans', [
             'nama' => 'Poppy',
-            'foto_url' => 'https://images.pexels.com/photos/35224529/pexels-photo-35224529.jpeg',
+            'foto_url' => 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=900&q=85',
         ]);
-    }
-
-    public function test_seeded_animals_use_a_different_photo_for_each_listing(): void
-    {
-        $this->seed([KategoriSeeder::class, HewanSeeder::class, HewanTambahanSeeder::class]);
-
-        $totalFoto = Hewan::whereNotNull('foto_url')->count();
-        $fotoUnik = Hewan::whereNotNull('foto_url')->distinct()->count('foto_url');
-
-        $this->assertSame(50, $totalFoto);
-        $this->assertSame($totalFoto, $fotoUnik);
     }
 
     public function test_01_tamu_bisa_melihat_daftar_hewan()
@@ -143,36 +112,35 @@ class AdopsiTest extends TestCase
         $this->actingAs($this->user('adopter'))->get('/admin/hewan')->assertForbidden();
     }
 
-    public function test_adopter_sees_only_their_own_application_history()
+    public function test_04_adopter_dapat_mengajukan_adopsi()
     {
         $h = $this->hewan();
-        $hewanLain = $this->hewan();
-        $hewanLain->update(['nama' => 'Bello']);
         $u = $this->user('adopter');
-        $adopterLain = $this->user('adopter');
-        Adopsi::create($this->dataAdopsi() + [
-            'user_id' => $u->id,
-            'hewan_id' => $h->id,
-            'status' => 'menunggu',
-        ]);
-        Adopsi::create($this->dataAdopsi() + [
-            'user_id' => $adopterLain->id,
-            'hewan_id' => $hewanLain->id,
-            'status' => 'menunggu',
-        ]);
 
-        $this->actingAs($u)->get(route('adopsi.index'))
-            ->assertOk()
-            ->assertSee('Mochi')
-            ->assertDontSee('Bello');
+        $this->actingAs($u)->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi())
+            ->assertRedirect(route('adopsi.index'));
 
-        $this->get('/dashboard')
-            ->assertOk()
-            ->assertSee('Riwayat beli/adopsi')
-            ->assertDontSee('Pengajuan masuk');
+        $this->assertDatabaseHas('adopsis', ['user_id' => $u->id, 'hewan_id' => $h->id, 'status' => 'menunggu']);
     }
 
-    public function test_07_setujui_menandai_teradopsi_dan_menolak_pengajuan_lain()
+    public function test_05_pengajuan_ganda_untuk_hewan_sama_ditolak()
+    {
+        $h = $this->hewan();
+        $u = $this->user('adopter');
+
+        $this->actingAs($u)->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi());
+        $this->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi());
+
+        $this->assertSame(1, Adopsi::where('user_id', $u->id)->count());
+    }
+
+    public function test_06_admin_tidak_boleh_mengajukan_adopsi()
+    {
+        $h = $this->hewan();
+        $this->actingAs($this->user('admin'))->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi())->assertForbidden();
+    }
+
+    public function test_07_setujui_memulai_proses_seleksi_dan_menolak_pengajuan_lain()
     {
         $h = $this->hewan();
         $a1 = $this->user('adopter');
@@ -180,28 +148,41 @@ class AdopsiTest extends TestCase
         $x = Adopsi::create($this->dataAdopsi() + ['user_id' => $a1->id, 'hewan_id' => $h->id, 'status' => 'menunggu']);
         $y = Adopsi::create($this->dataAdopsi() + ['user_id' => $a2->id, 'hewan_id' => $h->id, 'status' => 'menunggu']);
 
-        $this->actingAs($this->user('admin'))->post("/admin/pengajuan/{$x->id}/setujui")->assertSessionHasNoErrors();
+        $this->actingAs($this->user('admin'))->post("/admin/adopsi/{$x->id}/setujui")->assertSessionHasNoErrors();
 
-        $this->assertSame('teradopsi', $h->fresh()->status);
+        $this->assertSame('dalam_proses_seleksi', $h->fresh()->status);
         $this->assertSame('disetujui', $x->fresh()->status);
         $this->assertSame('ditolak', $y->fresh()->status);
     }
 
-    public function test_customer_cannot_open_removed_staff_routes_and_admin_dashboard_is_forbidden()
+    public function test_08_adopter_tidak_boleh_membatalkan_pengajuan_milik_orang_lain()
     {
-        $this->actingAs($this->user('adopter'))->get('/admin/dashboard')->assertForbidden();
+        $h = $this->hewan();
+        $pemilik = $this->user('adopter');
+        $a = Adopsi::create($this->dataAdopsi() + ['user_id' => $pemilik->id, 'hewan_id' => $h->id, 'status' => 'menunggu']);
 
-        foreach (['/petugas/dashboard', '/petugas/hewan', '/petugas/pengajuan', '/admin/petugas'] as $url) {
-            $this->get($url)->assertNotFound();
-        }
+        $this->actingAs($this->user('adopter'))->delete("/adopsi-saya/{$a->id}")->assertForbidden();
+        $this->assertSame('menunggu', $a->fresh()->status);
+
+        $this->actingAs($pemilik)->delete("/adopsi-saya/{$a->id}");
+        $this->assertSame('dibatalkan', $a->fresh()->status);
     }
 
-    public function test_admin_dapat_menyetujui_pengajuan()
+    public function test_12_petugas_boleh_kelola_hewan_dan_pengajuan_tetapi_tidak_kategori_dan_pengguna()
+    {
+        $petugas = $this->user('petugas');
+        $this->actingAs($petugas)->get('/admin/hewan')->assertOk();
+        $this->get('/admin/adopsi')->assertOk();
+        $this->get('/admin/kategori')->assertForbidden();
+        $this->get('/admin/pengguna')->assertForbidden();
+    }
+
+    public function test_13_petugas_dapat_menyetujui_pengajuan()
     {
         $h = $this->hewan();
         $a = Adopsi::create($this->dataAdopsi() + ['user_id' => $this->user('adopter')->id, 'hewan_id' => $h->id, 'status' => 'menunggu']);
 
-        $this->actingAs($this->user('admin'))->post("/admin/pengajuan/{$a->id}/setujui");
+        $this->actingAs($this->user('petugas'))->post("/admin/adopsi/{$a->id}/setujui");
 
         $this->assertSame('disetujui', $a->fresh()->status);
     }

@@ -6,7 +6,7 @@ use App\Models\PenitipanHewan;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Notifikasi riwayat pengajuan penitipan lama untuk admin. */
+/** Untuk admin/petugas: ada adopter yang menitipkan hewannya. */
 class PenitipanBaruNotification extends Notification
 {
     public function __construct(public PenitipanHewan $penitipan) {}
@@ -28,8 +28,8 @@ class PenitipanBaruNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'judul' => 'Penitipan hewan baru',
-            'pesan' => $this->penitipan->user->name.' menitipkan '.$this->penitipan->nama.' untuk diadopsi.',
+            'judul'        => 'Penitipan hewan baru',
+            'pesan'        => $this->penitipan->user->name.' menitipkan '.$this->penitipan->nama.' untuk diadopsi.',
             'penitipan_id' => $this->penitipan->id,
         ];
     }
