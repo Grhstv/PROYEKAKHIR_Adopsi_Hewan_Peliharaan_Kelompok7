@@ -30,5 +30,25 @@ Syarat dan Ketentuan Penggunaan PetHaven
 Dengan menggunakan PetHaven, pengguna menyatakan telah membaca dan menyetujui ketentuan ini serta bersedia mematuhi peraturan yang berlaku.
 CONTENT;
 
-    protected $fillable = ['key', 'content'];
+    protected $fillable = ['key', 'content', 'version'];
+
+    protected function casts(): array
+    {
+        return [
+            'version' => 'integer',
+        ];
+    }
+
+    /**
+     * @return array{content: string, version: int}
+     */
+    public static function aktif(): array
+    {
+        $terms = static::query()->where('key', self::KEY)->first();
+
+        return [
+            'content' => $terms?->content ?? self::DEFAULT_CONTENT,
+            'version' => $terms?->version ?? 1,
+        ];
+    }
 }
