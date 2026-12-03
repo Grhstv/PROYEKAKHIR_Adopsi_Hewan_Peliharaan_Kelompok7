@@ -17,8 +17,9 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen(): void
+    public function test_valid_password_redirects_to_otp_verification(): void
     {
+        config(['otp.enabled' => true]);
         $user = User::factory()->create();
 
         $response = $this->post('/login', [
@@ -26,8 +27,9 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        // Login kini dua langkah: password valid -> OTP email -> baru terautentikasi.
+        $this->assertGuest();
+        $response->assertRedirect(route('otp.verify'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
