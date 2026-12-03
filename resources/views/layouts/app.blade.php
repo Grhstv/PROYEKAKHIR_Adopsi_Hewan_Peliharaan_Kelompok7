@@ -1,3 +1,21 @@
+@php
+    $isDashboardLayout = auth()->check()
+        && (request()->routeIs('dashboard') || request()->routeIs('admin.*'));
+
+    if ($isDashboardLayout) {
+        $authenticatedUser = auth()->user();
+        $roleName = $authenticatedUser->getRoleNames()->first();
+        $roleLabels = [
+            'admin' => 'Administrator',
+            'petugas' => 'Petugas',
+            'adopter' => 'Adopter',
+            'rescuer' => 'Rescuer',
+            'pet_ambassador' => 'Pet Ambassador',
+        ];
+        $userRoleLabel = $roleLabels[$roleName] ?? \Illuminate\Support\Str::headline($roleName ?? 'Pengguna');
+        $userInitial = mb_strtoupper(mb_substr($authenticatedUser->name, 0, 1));
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -7,7 +25,7 @@
 
         <meta name="theme-color" content="#f7f6f1">
         <meta name="description" content="Temukan teman baru dan beri mereka rumah yang penuh kasih bersama PetHaven.">
-        <title>{{ config('app.name', 'PetHaven') }}</title>
+        <title>@yield('title', config('app.name', 'PetHaven'))</title>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|dm-serif-display:400&display=swap" rel="stylesheet" />
@@ -15,28 +33,51 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased text-[#263a2f]">
-        <div class="min-h-screen bg-[#f7f6f1]">
-            @include('layouts.navigation')
+        @if ($isDashboardLayout)
+            <div x-data="{ sidebarOpen: false }" class="min-h-screen bg-[#f7f6f1]">
+                @include('layouts.partials.sidebar', ['userRoleLabel' => $userRoleLabel, 'userInitial' => $userInitial])
 
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
+                <div class="min-h-screen lg:ml-64">
+                    @include('layouts.partials.navbar', [
+                        'userRoleLabel' => $userRoleLabel,
+                        'userInitial' => $userInitial,
+                        'headerSlot' => $header ?? null,
+                    ])
 
-            <main>
-                <x-flash />
-                {{ $slot }}
-            </main>
+                    <main class="flex min-h-[calc(100vh-5rem)] flex-col bg-[#f7f6f1] p-4 sm:p-6">
+                        <x-flash />
+                        @yield('content', $slot ?? '')
 
-            <footer class="border-t border-[#e5e8df] bg-white">
-                <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-7 text-sm text-[#788176] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold text-[#365b45]"><x-paw-mark class="h-5 w-5" /> {{ config('app.name', 'PetHaven') }}</a>
-                    <p>&copy; {{ date('Y') }} PetHaven. Setiap sahabat layak mendapat rumah yang penuh kasih.</p>
+                        <footer class="mt-auto border-t border-[#e5e8df] pt-5 text-xs text-[#788176]">
+                            &copy; {{ date('Y') }} {{ config('app.name', 'PetHaven') }}. Setiap sahabat layak mendapat rumah yang penuh kasih.
+                        </footer>
+                    </main>
                 </div>
-            </footer>
-        </div>
+            </div>
+        @else
+            <div class="min-h-screen bg-[#f7f6f1]">
+                @include('layouts.navigation')
+
+                @isset($header)
+                    <header class="bg-white shadow">
+                        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                            {{ $header }}
+                        </div>
+                    </header>
+                @endisset
+
+                <main>
+                    <x-flash />
+                    @yield('content', $slot ?? '')
+                </main>
+
+                <footer class="border-t border-[#e5e8df] bg-white">
+                    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-7 text-sm text-[#788176] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
+                        <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold text-[#365b45]"><x-paw-mark class="h-5 w-5" /> {{ config('app.name', 'PetHaven') }}</a>
+                        <p>&copy; {{ date('Y') }} PetHaven. Setiap sahabat layak mendapat rumah yang penuh kasih.</p>
+                    </div>
+                </div>
+            </div>
+        @endif
     </body>
 </html>
