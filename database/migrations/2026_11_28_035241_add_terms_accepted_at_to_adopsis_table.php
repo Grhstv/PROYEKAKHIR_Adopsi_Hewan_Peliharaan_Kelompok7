@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('adopsis', function (Blueprint $table) {
-            $table->timestamp('terms_accepted_at')->nullable();
+            if (! Schema::hasColumn('adopsis', 'terms_accepted_at')) {
+                $table->timestamp('terms_accepted_at')->nullable();
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('adopsis', function (Blueprint $table) {
-            $table->dropColumn('terms_accepted_at');
+            if (Schema::hasColumn('adopsis', 'terms_accepted_at')) {
+                $table->dropColumn('terms_accepted_at');
+            }
         });
     }
 };
