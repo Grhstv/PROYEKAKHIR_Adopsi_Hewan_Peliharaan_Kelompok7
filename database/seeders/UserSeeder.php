@@ -19,12 +19,6 @@ class UserSeeder extends Seeder
         );
         $admin->syncRoles('admin');
 
-        $petugas = User::firstOrCreate(
-            ['email' => 'petugas@adopsihewan.com'],
-            ['name' => 'Petugas Shelter', 'password' => $password]
-        );
-        $petugas->syncRoles('petugas');
-
         foreach ([
             ['adopter@adopsihewan.com', 'Adopter Satu'],
             ['adopter2@adopsihewan.com', 'Adopter Dua'],

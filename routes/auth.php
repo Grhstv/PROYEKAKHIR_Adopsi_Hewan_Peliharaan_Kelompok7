@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -22,11 +23,30 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
+    // Langkah 2 login: verifikasi OTP email
+    Route::get('verify-otp', [OtpController::class, 'create'])->name('otp.verify');
+    Route::post('verify-otp', [OtpController::class, 'store'])->middleware('throttle:10,1')->name('otp.store');
+    Route::post('verify-otp/resend', [OtpController::class, 'resend'])->middleware('throttle:6,1')->name('otp.resend');
+
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
+
+    Route::get('forgot-password/otp', [PasswordResetLinkController::class, 'verifyOtpForm'])
+        ->name('password.otp.verify');
+    Route::post('forgot-password/otp', [PasswordResetLinkController::class, 'verifyOtp'])
+        ->middleware('throttle:10,1')
+        ->name('password.otp.check');
+    Route::post('forgot-password/otp/resend', [PasswordResetLinkController::class, 'resendOtp'])
+        ->middleware('throttle:6,1')
+        ->name('password.otp.resend');
+    Route::get('forgot-password/reset', [PasswordResetLinkController::class, 'resetOtpForm'])
+        ->name('password.otp.reset.form');
+    Route::post('forgot-password/reset', [PasswordResetLinkController::class, 'resetOtp'])
+        ->middleware('throttle:6,1')
+        ->name('password.otp.reset');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');

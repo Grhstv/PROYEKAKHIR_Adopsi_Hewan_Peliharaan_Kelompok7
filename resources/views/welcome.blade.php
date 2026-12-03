@@ -146,7 +146,7 @@
                     <div>
                         <p class="text-xs font-bold uppercase tracking-[.18em] text-[#c8d8bd]">Langkah kecil, arti besar</p>
                         <h2 class="mt-3 max-w-md font-serif text-3xl font-semibold leading-tight sm:text-4xl">Membuka rumah, mengubah hidup.</h2>
-                        <p class="mt-4 max-w-md text-sm leading-6 text-[#d8e1d5]">Luangkan waktu untuk mengenal kebutuhan dan kepribadian mereka sebelum mengajukan adopsi.</p>
+                        <p class="mt-4 max-w-md text-sm leading-6 text-[#d8e1d5]">Kenali kebutuhan dan harga mereka, lalu ajukan melalui PetHaven. Pemilik akan menghubungimu melalui WhatsApp setelah menerima pengajuan.</p>
                         <a href="{{ route('hewan.index') }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#f1c39f] px-5 py-3 text-sm font-bold text-[#334739] transition hover:bg-[#f7d3b6]">
                             Temukan sahabatmu <span aria-hidden="true">→</span>
                         </a>
