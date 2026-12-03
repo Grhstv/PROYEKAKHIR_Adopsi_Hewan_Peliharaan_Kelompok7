@@ -80,9 +80,9 @@
                             <h3 class="text-sm font-bold text-[#3a4d3e]">Syarat umum PetHaven</h3>
                             <span class="text-xs text-[#899389]">Versi {{ $terms['version'] }}</span>
                         </div>
-                        <div class="mt-3 whitespace-pre-line rounded-lg bg-white p-3 text-sm leading-6 text-[#68766b]">{{ $terms['content'] }}</div>
+                        <div class="mt-3 max-h-48 overflow-y-auto whitespace-pre-line rounded-lg bg-white p-3 text-sm leading-6 text-[#68766b]" tabindex="0">{{ $terms['content'] }}</div>
                         <h3 class="mt-4 text-sm font-bold text-[#3a4d3e]">Persyaratan khusus penjual</h3>
-                        <div class="mt-2 whitespace-pre-line rounded-lg bg-white p-3 text-sm leading-6 text-[#68766b]">{{ $sellerTerms }}</div>
+                        <div class="mt-2 max-h-40 overflow-y-auto whitespace-pre-line rounded-lg bg-white p-3 text-sm leading-6 text-[#68766b]" tabindex="0">{{ $sellerTerms }}</div>
                     </div>
 
                     <div class="space-y-3">

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\TermsAndCondition;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,20 +16,9 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
-        $data = [
+        return view('profile.edit', [
             'user' => $request->user(),
-        ];
-
-        if ($request->user()->can('kelola syarat dan ketentuan')) {
-            $data['terms'] = TermsAndCondition::query()
-                ->where('key', TermsAndCondition::KEY)
-                ->first() ?? new TermsAndCondition([
-                    'key' => TermsAndCondition::KEY,
-                    'content' => TermsAndCondition::DEFAULT_CONTENT,
-                ]);
-        }
-
-        return view('profile.edit', $data);
+        ]);
     }
 
     /**

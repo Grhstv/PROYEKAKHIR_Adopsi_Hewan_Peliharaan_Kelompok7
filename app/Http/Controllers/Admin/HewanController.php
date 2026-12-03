@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\HewanRequest;
-use App\Models\ActivityLog;
 use App\Models\Hewan;
-use App\Models\HewanFoto;
 use App\Models\HewanMutation;
 use App\Models\Kategori;
 use Illuminate\Http\RedirectResponse;
@@ -117,37 +115,5 @@ class HewanController extends Controller
         ]);
 
         return back()->with('success', 'Moderasi profil hewan berhasil disimpan.');
-    }
-
-    public function storeGallery(Request $request, Hewan $hewan): RedirectResponse
-    {
-        $data = $request->validate([
-            'galeri' => ['required', 'array', 'min:1', 'max:10'],
-            'galeri.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-        $urutan = (int) ($hewan->fotos()->max('urutan') ?? 0);
-
-        foreach ($data['galeri'] as $foto) {
-            $hewan->fotos()->create([
-                'path' => $foto->store('hewan/galeri', 'public'),
-                'urutan' => ++$urutan,
-            ]);
-        }
-
-        ActivityLog::catat('hewan.galeri', 'Menambahkan foto galeri untuk '.$hewan->nama.'.', $hewan);
-
-        return back()->with('success', 'Foto galeri berhasil ditambahkan.');
-    }
-
-    public function destroyGallery(Request $request, Hewan $hewan, HewanFoto $foto): RedirectResponse
-    {
-        abort_unless($foto->hewan_id === $hewan->id, 404);
-
-        Storage::disk('public')->delete($foto->path);
-        $foto->delete();
-
-        ActivityLog::catat('hewan.galeri', 'Menghapus foto galeri untuk '.$hewan->nama.'.', $hewan);
-
-        return back()->with('success', 'Foto galeri berhasil dihapus.');
     }
 }

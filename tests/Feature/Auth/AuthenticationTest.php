@@ -2,22 +2,13 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Mail\SendOtpMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Mail::fake();
-    }
 
     public function test_login_screen_can_be_rendered(): void
     {
@@ -26,7 +17,7 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_login_requires_otp_before_authenticating_the_user(): void
+    public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();
 
@@ -35,9 +26,8 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $this->assertGuest();
-        $response->assertRedirect(route('otp.verify'));
-        Mail::assertSent(SendOtpMail::class, fn (SendOtpMail $mail): bool => $mail->hasTo($user->email));
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

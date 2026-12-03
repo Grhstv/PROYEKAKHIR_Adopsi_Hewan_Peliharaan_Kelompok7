@@ -33,31 +33,6 @@ class User extends Authenticatable
         return $this->hasMany(Adopsi::class);
     }
 
-    public function adopterProfile(): HasOne
-    {
-        return $this->hasOne(AdopterProfile::class);
-    }
-
-    public function hewans(): HasMany
-    {
-        return $this->hasMany(Hewan::class, 'pemilik_id');
-    }
-
-    public function pengajuanPenjuals(): HasMany
-    {
-        return $this->hasMany(PengajuanPenjual::class);
-    }
-
-    public function penitipans(): HasMany
-    {
-        return $this->hasMany(PenitipanHewan::class);
-    }
-
-    public function otpVerifications(): HasMany
-    {
-        return $this->hasMany(OtpVerification::class);
-    }
-
     public function rescuerApplication(): HasOne
     {
         return $this->hasOne(RescuerApplication::class);
@@ -81,22 +56,5 @@ class User extends Authenticatable
     public function ambassadorProfile(): HasOne
     {
         return $this->hasOne(AmbassadorProfile::class);
-    }
-
-    public function landingRouteName(): string
-    {
-        if ($this->hasRole('admin')) {
-            return 'admin.dashboard';
-        }
-
-        if ($this->hasRole('petugas')) {
-            return 'petugas.dashboard';
-        }
-
-        if ($this->hasRole('penjual')) {
-            return 'penjual.dashboard';
-        }
-
-        return 'home';
     }
 }

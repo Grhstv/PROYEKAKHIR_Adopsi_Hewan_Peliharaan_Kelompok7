@@ -1,99 +1,87 @@
-@php
-    $currentUser = auth()->user();
-    $navLinks = [];
-
-    if (!$currentUser) {
-        $navLinks = [
-            ['label' => 'Beranda', 'url' => route('home'), 'active' => request()->routeIs('home')],
-            ['label' => 'Cari sahabat', 'url' => route('hewan.index'), 'active' => request()->routeIs('hewan.*')],
-            ['label' => 'Syarat & Ketentuan', 'url' => route('syarat-ketentuan.show'), 'active' => request()->routeIs('syarat-ketentuan.*')],
-        ];
-    } elseif ($currentUser->hasRole('admin')) {
-        $navLinks = [
-            ['label' => 'Dashboard Admin', 'url' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
-        ];
-    } elseif ($currentUser->hasRole('petugas')) {
-        $navLinks = [
-            ['label' => 'Dashboard Petugas', 'url' => route('petugas.dashboard'), 'active' => request()->routeIs('petugas.dashboard')],
-            ['label' => 'Pengajuan', 'url' => route('petugas.pengajuan.index'), 'active' => request()->routeIs('petugas.pengajuan.*')],
-        ];
-        if ($currentUser->can('lihat laporan')) {
-            $navLinks[] = ['label' => 'Laporan', 'url' => route('petugas.laporan.index'), 'active' => request()->routeIs('petugas.laporan.*')];
-        }
-    } elseif ($currentUser->hasRole('penjual')) {
-        $navLinks = [
-            ['label' => 'Dashboard Penjual', 'url' => route('penjual.dashboard'), 'active' => request()->routeIs('penjual.dashboard')],
-            ['label' => 'Iklan Hewan', 'url' => route('penjual.hewan.index'), 'active' => request()->routeIs('penjual.hewan.*')],
-            ['label' => 'Pengajuan Adopsi', 'url' => route('pemilik.pengajuan.index'), 'active' => request()->routeIs('pemilik.pengajuan.*')],
-            ['label' => 'Cari sahabat', 'url' => route('hewan.index'), 'active' => request()->routeIs('hewan.*')],
-        ];
-    } else {
-        $navLinks = [
-            ['label' => 'Beranda', 'url' => route('home'), 'active' => request()->routeIs('home')],
-            ['label' => 'Cari sahabat', 'url' => route('hewan.index'), 'active' => request()->routeIs('hewan.*')],
-        ];
-        if ($currentUser->can('mengajukan adopsi')) {
-            $navLinks[] = ['label' => 'Adopsi Saya', 'url' => route('adopsi.index'), 'active' => request()->routeIs('adopsi.*')];
-            $navLinks[] = ['label' => 'Favorit', 'url' => route('favorites.index'), 'active' => request()->routeIs('favorites.*')];
-        }
-        $navLinks[] = ['label' => 'Syarat & Ketentuan', 'url' => route('syarat-ketentuan.show'), 'active' => request()->routeIs('syarat-ketentuan.*')];
-    }
-
-    $profileUrl = $currentUser && $currentUser->hasAnyRole(['admin', 'petugas'])
-        ? route('profile.edit')
-        : ($currentUser ? route('adopter.profile.show') : route('login'));
-    $dashboardUrl = !$currentUser
-        ? route('login')
-        : ($currentUser->hasRole('admin')
-            ? route('admin.dashboard')
-            : ($currentUser->hasRole('petugas')
-                ? route('petugas.dashboard')
-                : ($currentUser->hasRole('penjual') ? route('penjual.dashboard') : route('home'))));
-    $userRoleName = $currentUser
-        ? (collect(['admin', 'petugas', 'penjual'])->first(fn (string $role): bool => $currentUser->hasRole($role)) ?? $currentUser->getRoleNames()->first())
-        : null;
-    $userRoleLabel = $userRoleName ? \Illuminate\Support\Str::headline($userRoleName) : null;
-@endphp
-
-<nav x-data="{ open: false, profileOpen: false }" class="sticky top-0 z-40 border-b border-[#e7e9e1] bg-[#fbfaf7]/95 backdrop-blur">
+<nav x-data="{ open: false }" class="sticky top-0 z-40 border-b border-[#e7e9e1] bg-[#fbfaf7]/95 backdrop-blur">
     <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div class="flex h-[4.5rem] items-center justify-between gap-5">
+        <div class="flex h-[4.5rem] items-center justify-between">
             <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-2.5" aria-label="PetHaven, beranda">
                 <span class="grid h-10 w-10 place-items-center rounded-xl bg-[#365b45] text-white"><x-paw-mark class="h-6 w-6" /></span>
                 <span class="font-serif text-2xl font-semibold tracking-tight text-[#2d4937]">{{ config('app.name', 'PetHaven') }}</span>
             </a>
 
-            <div class="hidden items-center gap-6 lg:flex">
-                @foreach ($navLinks as $link)
-                    <a href="{{ $link['url'] }}" class="whitespace-nowrap text-sm font-semibold transition {{ $link['active'] ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">{{ $link['label'] }}</a>
-                @endforeach
+            <div class="hidden items-center gap-8 md:flex">
+                <a href="{{ route('home') }}" class="text-sm font-semibold {{ request()->routeIs('home') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Beranda</a>
+                <a href="{{ route('hewan.index') }}" class="text-sm font-semibold {{ request()->routeIs('hewan.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Cari sahabat</a>
+                @auth
+                    @can('mengajukan adopsi')
+                        <a href="{{ route('adopsi.index') }}" class="text-sm font-semibold {{ request()->routeIs('adopsi.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Adopsi saya</a>
+                        <a href="{{ route('favorites.index') }}" class="text-sm font-semibold {{ request()->routeIs('favorites.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Favorit</a>
+                    @endcan
+                    <a href="{{ route('chat.index') }}" class="text-sm font-semibold {{ request()->routeIs('chat.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Pesan</a>
+                    @can('mengajukan adopsi')
+                        @if (Auth::user()->hasRole('rescuer'))
+                            <a href="{{ route('rescuer.pets.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Ruang Rescuer</a>
+                        @else
+                            <a href="{{ route('rescuer.apply') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Daftar jadi Rescuer</a>
+                        @endif
+                        @if (Auth::user()->hasRole('pet_ambassador'))
+                            <a href="{{ route('ambassador.show') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pet Ambassador</a>
+                        @else
+                            <a href="{{ route('ambassador.apply') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Jadi Ambassador</a>
+                        @endif
+                    @endcan
+                    @can('kelola hewan')
+                        <a href="{{ route('admin.hewan.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Kelola hewan</a>
+                    @endcan
+                    @can('kelola kategori')
+                        <a href="{{ route('admin.kategori.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Kategori</a>
+                    @endcan
+                    @can('kelola pengajuan adopsi')
+                        <a href="{{ route('admin.adopsi.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pengajuan</a>
+                        <a href="{{ route('admin.laporan.index') }}" class="text-sm font-semibold {{ request()->routeIs('admin.laporan.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Laporan</a>
+                    @endcan
+                    @can('kelola pengguna')
+                        <a href="{{ route('admin.pengguna.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pengguna</a>
+                    @endcan
+                    @can('verifikasi rescuer')
+                        <a href="{{ route('admin.rescuers.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Verifikasi Rescuer</a>
+                    @endcan
+                    @can('kelola pengumuman')
+                        <a href="{{ route('admin.announcements.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pengumuman</a>
+                    @endcan
+                    @can('melihat riwayat adopsi sendiri')
+                        <a href="{{ route('laporan.customer') }}" class="text-sm font-semibold {{ request()->routeIs('laporan.customer') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Laporan saya</a>
+                    @endcan
+                    <a href="{{ route('syarat-ketentuan.show') }}" class="text-sm font-semibold {{ request()->routeIs('syarat-ketentuan.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Syarat &amp; Ketentuan</a>
+                @endauth
+                @guest
+                    <a href="{{ route('syarat-ketentuan.show') }}" class="text-sm font-semibold {{ request()->routeIs('syarat-ketentuan.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Syarat &amp; Ketentuan</a>
+                @endguest
             </div>
 
-            <div class="hidden items-center gap-3 lg:flex">
+            <div class="hidden items-center gap-3 md:flex">
                 @auth
-                    <div x-data="{ profileOpen: false }" class="relative">
-                        <button type="button" @click="profileOpen = !profileOpen" @click.away="profileOpen = false" :aria-expanded="profileOpen.toString()" class="inline-flex items-center gap-2 rounded-xl border border-[#e3e7df] bg-white px-3 py-2 text-sm font-semibold text-[#405447] transition hover:border-[#b8c9b6] focus:outline-none focus:ring-2 focus:ring-[#52735c]">
-                            <span class="grid h-7 w-7 place-items-center rounded-full bg-[#edf3e9] text-xs font-bold text-[#365b45]">{{ mb_strtoupper(mb_substr($currentUser->name, 0, 1)) }}</span>
-                            <span class="max-w-28 truncate">{{ $currentUser->name }}</span>
-                            <svg class="h-4 w-4 text-[#899389]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
-                        </button>
-                        <div x-cloak x-show="profileOpen" x-transition.origin.top.right class="absolute right-0 mt-2 w-52 rounded-xl border border-[#e5e8df] bg-white py-2 shadow-lg">
-                            <p class="px-4 pb-2 text-xs text-[#899389]">{{ $userRoleLabel }}</p>
-                            <a href="{{ $dashboardUrl }}" class="block px-4 py-2 text-sm text-[#526157] hover:bg-[#f4f6f1]">Dashboard</a>
-                            <a href="{{ $profileUrl }}" class="block px-4 py-2 text-sm text-[#526157] hover:bg-[#f4f6f1]">Profil Saya</a>
+                    <x-dropdown align="right" width="48">
+                        <x-slot name="trigger">
+                            <button class="inline-flex items-center gap-2 rounded-xl border border-[#e3e7df] bg-white px-4 py-2.5 text-sm font-semibold text-[#405447] transition hover:border-[#b8c9b6] focus:outline-none focus:ring-2 focus:ring-[#52735c]">
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-[#edf3e9] text-xs text-[#365b45]">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
+                                <span class="max-w-28 truncate">{{ Auth::user()->name }}</span>
+                                <svg class="h-4 w-4 text-[#899389]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+                            </button>
+                        </x-slot>
+                        <x-slot name="content">
+                            <x-dropdown-link :href="route('dashboard')">Dashboard</x-dropdown-link>
+                            <x-dropdown-link :href="route('profile.edit')">Profil</x-dropdown-link>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="w-full px-4 py-2 text-left text-sm text-rose-500 hover:bg-[#f8f9f6]">Keluar</button>
+                                <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">Keluar</x-dropdown-link>
                             </form>
-                        </div>
-                    </div>
+                        </x-slot>
+                    </x-dropdown>
                 @else
                     <a href="{{ route('login') }}" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#607065] transition hover:text-[#2f4d3a]">Masuk</a>
                     <a href="{{ route('register') }}" class="rounded-xl bg-[#365b45] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2">Mulai adopsi</a>
                 @endauth
             </div>
 
-            <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-menu" class="grid h-10 w-10 place-items-center rounded-xl border border-[#e3e7df] text-[#365b45] lg:hidden">
+            <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-menu" class="grid h-10 w-10 place-items-center rounded-xl border border-[#e3e7df] text-[#365b45] md:hidden">
                 <span class="sr-only">Buka menu</span>
                 <svg x-show="!open" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h16"/></svg>
                 <svg x-show="open" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m6 6 12 12M18 6 6 18"/></svg>
@@ -101,22 +89,60 @@
         </div>
     </div>
 
-    <div id="mobile-menu" x-show="open" x-cloak x-transition class="border-t border-[#e7e9e1] bg-[#fbfaf7] px-5 pb-5 pt-3 lg:hidden">
+    <div id="mobile-menu" x-show="open" x-cloak x-transition class="border-t border-[#e7e9e1] bg-[#fbfaf7] px-5 pb-5 pt-3 md:hidden">
         <div class="space-y-1">
-            @foreach ($navLinks as $link)
-                <a href="{{ $link['url'] }}" @click="open = false" class="block rounded-lg px-3 py-2.5 text-sm font-semibold {{ $link['active'] ? 'bg-[#edf3e9] text-[#365b45]' : 'text-[#68766b] hover:bg-[#f0f3ed]' }}">{{ $link['label'] }}</a>
-            @endforeach
+            <a href="{{ route('home') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#365b45]">Beranda</a>
+            <a href="{{ route('hewan.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Cari sahabat</a>
             @auth
+                @can('mengajukan adopsi')
+                    <a href="{{ route('adopsi.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Adopsi saya</a>
+                    <a href="{{ route('favorites.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Favorit</a>
+                    @if (Auth::user()->hasRole('rescuer'))
+                        <a href="{{ route('rescuer.pets.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Ruang Rescuer</a>
+                    @else
+                        <a href="{{ route('rescuer.apply') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Daftar jadi Rescuer / Shelter</a>
+                    @endif
+                    @if (Auth::user()->hasRole('pet_ambassador'))
+                        <a href="{{ route('ambassador.show') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pet Ambassador</a>
+                    @else
+                        <a href="{{ route('ambassador.apply') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Jadi Ambassador</a>
+                    @endif
+                @endcan
+                <a href="{{ route('chat.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pesan</a>
+                @can('kelola hewan')
+                    <a href="{{ route('admin.hewan.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Kelola hewan</a>
+                @endcan
+                @can('kelola kategori')
+                    <a href="{{ route('admin.kategori.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Kategori</a>
+                @endcan
+                @can('kelola pengajuan adopsi')
+                    <a href="{{ route('admin.adopsi.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pengajuan</a>
+                    <a href="{{ route('admin.laporan.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Laporan</a>
+                @endcan
+                @can('kelola pengguna')
+                    <a href="{{ route('admin.pengguna.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pengguna</a>
+                @endcan
+                @can('verifikasi rescuer')
+                    <a href="{{ route('admin.rescuers.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Verifikasi Rescuer</a>
+                @endcan
+                @can('kelola pengumuman')
+                    <a href="{{ route('admin.announcements.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pengumuman</a>
+                @endcan
+                @can('melihat riwayat adopsi sendiri')
+                    <a href="{{ route('laporan.customer') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Laporan saya</a>
+                @endcan
+                <a href="{{ route('syarat-ketentuan.show') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Syarat &amp; Ketentuan</a>
                 <div class="mt-3 border-t border-[#e7e9e1] pt-3">
-                    <p class="px-3 text-sm font-semibold text-[#33483a]">{{ $currentUser->name }}</p>
-                    <a href="{{ $dashboardUrl }}" class="block rounded-lg px-3 py-2.5 text-sm text-[#68766b] hover:bg-[#f0f3ed]">Dashboard</a>
-                    <a href="{{ $profileUrl }}" class="block rounded-lg px-3 py-2.5 text-sm text-[#68766b] hover:bg-[#f0f3ed]">Profil Saya</a>
+                    <p class="px-3 text-sm font-semibold text-[#33483a]">{{ Auth::user()->name }}</p>
+                    <a href="{{ route('dashboard') }}" class="block rounded-lg px-3 py-2.5 text-sm text-[#68766b] hover:bg-[#f0f3ed]">Dashboard</a>
+                    <a href="{{ route('profile.edit') }}" class="block rounded-lg px-3 py-2.5 text-sm text-[#68766b] hover:bg-[#f0f3ed]">Profil</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-500 hover:bg-[#f0f3ed]">Keluar</button>
+                        <button type="submit" class="w-full rounded-lg px-3 py-2.5 text-left text-sm text-[#68766b] hover:bg-[#f0f3ed]">Keluar</button>
                     </form>
                 </div>
             @else
+                <a href="{{ route('syarat-ketentuan.show') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Syarat &amp; Ketentuan</a>
                 <div class="mt-3 grid grid-cols-2 gap-3 border-t border-[#e7e9e1] pt-4">
                     <a href="{{ route('login') }}" class="rounded-xl border border-[#dfe5dc] px-4 py-2.5 text-center text-sm font-semibold text-[#365b45]">Masuk</a>
                     <a href="{{ route('register') }}" class="rounded-xl bg-[#365b45] px-4 py-2.5 text-center text-sm font-semibold text-white">Daftar</a>

@@ -1,60 +1,54 @@
-@extends('layouts.app')
+<x-app-layout>
+    <x-slot name="header"><h2 class="text-xl font-semibold text-gray-800">Dashboard Petugas</h2></x-slot>
 
-@section('title', 'Dashboard Petugas | PetHaven')
-@section('page_title', 'Dashboard Petugas')
-@section('page_subtitle', 'Ringkasan verifikasi dan aktivitas.')
-
-@section('content')
-    <div class="mx-auto w-full max-w-7xl space-y-6">
-        <section aria-label="Ringkasan aktivitas" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             @foreach ([
-                ['Hewan yang dikelola', $totalHewan],
-                ['Menunggu verifikasi', $totalMenunggu],
-                ['Pengajuan disetujui', $totalDisetujui],
-                ['Pengajuan ditolak', $totalDitolak],
+                ['Hewan yang dikelola', $totalHewan], ['Menunggu verifikasi', $totalMenunggu],
+                ['Pengajuan disetujui', $totalDisetujui], ['Pengajuan ditolak', $totalDitolak],
                 ['Evaluasi perlu ditinjau', $evaluasiTertunda],
             ] as [$label, $nilai])
-                <article class="rounded-2xl border border-[#e5e8df] bg-white p-5 shadow-sm">
-                    <p class="text-sm font-medium text-[#68766b]">{{ $label }}</p>
-                    <p class="mt-3 text-3xl font-bold tracking-tight text-[#365b45]">{{ $nilai }}</p>
-                </article>
+                <div class="rounded-lg bg-white p-5 shadow">
+                    <div class="text-3xl font-bold text-[#365b45]">{{ $nilai }}</div>
+                    <div class="text-sm text-gray-500">{{ $label }}</div>
+                </div>
             @endforeach
-        </section>
+        </div>
 
-        <section class="grid gap-6 lg:grid-cols-2">
-            <article class="overflow-hidden rounded-2xl border border-[#e5e8df] bg-white shadow-sm">
-                <div class="flex items-center justify-between gap-4 border-b border-[#e5e8df] px-5 py-4">
-                    <h2 class="font-semibold text-[#263a2f]">Pengajuan terbaru</h2>
-                    <a href="{{ route('petugas.pengajuan.index') }}" class="text-sm font-semibold text-[#365b45] hover:underline">Verifikasi</a>
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+            <div class="rounded-lg bg-white p-6 shadow">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-semibold text-gray-800">Pengajuan terbaru</h3>
+                    <a href="{{ route('petugas.pengajuan.index') }}" class="text-sm text-[#365b45] hover:underline">Verifikasi pengajuan</a>
                 </div>
-                <ul class="divide-y divide-[#e5e8df] px-5">
-                    @forelse ($terbaru as $adopsi)
-                        <li class="flex items-center justify-between gap-3 py-3 text-sm">
-                            <span class="min-w-0 truncate text-[#68766b]"><strong class="text-[#263a2f]">{{ $adopsi->user->name }}</strong> mengajukan <strong class="text-[#263a2f]">{{ $adopsi->hewan->nama }}</strong></span>
-                            <x-badge :status="$adopsi->status" />
+                <ul class="mt-4 divide-y text-sm">
+                    @forelse ($terbaru as $a)
+                        <li class="flex items-center justify-between gap-3 py-3">
+                            <span><strong>{{ $a->user->name }}</strong> &rarr; {{ $a->hewan->nama }}</span>
+                            <x-badge :status="$a->status" />
                         </li>
                     @empty
-                        <li class="py-6 text-center text-sm text-[#788176]">Belum ada pengajuan.</li>
+                        <li class="py-3 text-gray-500">Belum ada pengajuan.</li>
                     @endforelse
                 </ul>
-            </article>
+            </div>
 
-            <article class="overflow-hidden rounded-2xl border border-[#e5e8df] bg-white shadow-sm">
-                <div class="flex items-center justify-between gap-4 border-b border-[#e5e8df] px-5 py-4">
-                    <h2 class="font-semibold text-[#263a2f]">Aktivitas saya</h2>
-                    <a href="{{ route('petugas.riwayat.index') }}" class="text-sm font-semibold text-[#365b45] hover:underline">Riwayat</a>
+            <div class="rounded-lg bg-white p-6 shadow">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-semibold text-gray-800">Aktivitas saya</h3>
+                    <a href="{{ route('petugas.riwayat.index') }}" class="text-sm text-[#365b45] hover:underline">Riwayat pekerjaan</a>
                 </div>
-                <ul class="divide-y divide-[#e5e8df] px-5">
-                    @forelse ($aktivitas as $log)
+                <ul class="mt-4 divide-y text-sm">
+                    @forelse ($aktivitas as $l)
                         <li class="py-3">
-                            <p class="text-sm text-[#405447]">{{ $log->deskripsi }}</p>
-                            <p class="mt-1 text-xs text-[#899389]">{{ $log->aksi_label }} &middot; {{ $log->created_at->format('d/m/Y H:i') }}</p>
+                            <div class="text-gray-800">{{ $l->deskripsi }}</div>
+                            <div class="text-xs text-gray-500">{{ $l->aksi_label }} &middot; {{ $l->created_at->format('d/m/Y H:i') }}</div>
                         </li>
                     @empty
-                        <li class="py-6 text-center text-sm text-[#788176]">Belum ada aktivitas.</li>
+                        <li class="py-3 text-gray-500">Belum ada aktivitas.</li>
                     @endforelse
                 </ul>
-            </article>
-        </section>
+            </div>
+        </div>
     </div>
-@endsection
+</x-app-layout>

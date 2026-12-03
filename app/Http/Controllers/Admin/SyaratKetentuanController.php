@@ -4,14 +4,24 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TermsAndCondition;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class SyaratKetentuanController extends Controller
 {
-    public function edit(): RedirectResponse
+    public function edit(): View
     {
-        return redirect()->route('profile.edit');
+        $terms = TermsAndCondition::query()
+            ->where('key', TermsAndCondition::KEY)
+            ->first();
+
+        return view('admin.syarat-ketentuan.edit', [
+            'terms' => $terms ?? new TermsAndCondition([
+                'key' => TermsAndCondition::KEY,
+                'content' => TermsAndCondition::DEFAULT_CONTENT,
+            ]),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -23,16 +33,11 @@ class SyaratKetentuanController extends Controller
         $terms = TermsAndCondition::query()->firstOrNew([
             'key' => TermsAndCondition::KEY,
         ]);
-        if (! $terms->exists) {
-            $terms->version = 1;
-        } elseif ($terms->content !== $data['content']) {
-            $terms->version++;
-        }
         $terms->content = $data['content'];
         $terms->save();
 
         return redirect()
-            ->route('profile.edit')
+            ->route('admin.syarat-ketentuan.edit')
             ->with('success', 'Syarat dan ketentuan berhasil diperbarui.');
     }
 }

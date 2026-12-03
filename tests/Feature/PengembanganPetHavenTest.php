@@ -7,18 +7,12 @@ use App\Models\Adopsi;
 use App\Models\AdopsiEvaluasi;
 use App\Models\Hewan;
 use App\Models\Kategori;
-use App\Models\PenitipanHewan;
 use App\Models\TermsAndCondition;
 use App\Models\User;
 use App\Notifications\PengajuanBaruNotification;
-use App\Notifications\PenitipanBaruNotification;
 use App\Notifications\StatusPengajuanNotification;
-use App\Notifications\StatusPenitipanNotification;
-use App\Services\LaporanService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -60,9 +54,6 @@ class PengembanganPetHavenTest extends TestCase
         return $ubah + [
             'alasan' => 'Saya ingin merawatnya dengan penuh kasih sayang.', 'tempat_tinggal' => 'rumah_sendiri',
             'pengalaman' => 'pernah', 'no_telepon' => '081234567890', 'setuju' => '1', 'setuju_syarat' => '1',
-            'jumlah_anggota_keluarga' => 2, 'persetujuan_keluarga' => '1',
-            'jumlah_hewan_dipelihara' => 0,
-            'kesiapan_kebutuhan' => 'Saya siap memenuhi makanan dan pemeriksaan rutin.',
         ];
     }
 
@@ -252,7 +243,7 @@ class PengembanganPetHavenTest extends TestCase
 
     public function test_pdf_f4_laporan_dan_bukti(): void
     {
-        if (! class_exists(Pdf::class)) {
+        if (! class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
             $this->markTestSkipped('barryvdh/laravel-dompdf belum terpasang (composer require barryvdh/laravel-dompdf).');
         }
 
@@ -278,11 +269,11 @@ class PengembanganPetHavenTest extends TestCase
         $a = Adopsi::create($this->formAdopsi() + ['user_id' => $this->user('adopter')->id, 'hewan_id' => $h->id, 'status' => 'disetujui']);
         $a->load(['user.adopterProfile', 'hewan.kategori', 'pemroses']);
         $umum = ['judul' => 'Uji', 'nomor' => 'LAP/UJI/20261128/0001', 'periode' => 'Semua periode', 'dicetakOleh' => 'Admin', 'dicetakPada' => now()];
-        $svc = app(LaporanService::class);
+        $svc = app(\App\Services\LaporanService::class);
 
         $html = view('pdf.bukti-adopsi', $umum + ['adopsi' => $a, 'tipe' => 'persetujuan'])->render();
         $this->assertStringContainsString($a->nomor, $html);
-        $req = new Request;
+        $req = new \Illuminate\Http\Request;
         foreach (['adopsi' => 'pdf.laporan-adopsi', 'status' => 'pdf.laporan-adopsi', 'adopter' => 'pdf.laporan-adopter', 'hewan' => 'pdf.laporan-hewan', 'aktivitas' => 'pdf.laporan-aktivitas'] as $jenis => $view) {
             $this->assertStringContainsString('PetHaven', view($view, $umum + $svc->data($jenis, $req))->render());
         }
@@ -308,9 +299,9 @@ class PengembanganPetHavenTest extends TestCase
         $petugas = $this->user('petugas');
 
         $this->actingAs($pemilik)->post('/titip-hewan', $this->formTitip())->assertRedirect(route('penitipan.index'));
-        Notification::assertSentTo($petugas, PenitipanBaruNotification::class);
+        Notification::assertSentTo($petugas, \App\Notifications\PenitipanBaruNotification::class);
 
-        $p = PenitipanHewan::firstOrFail();
+        $p = \App\Models\PenitipanHewan::firstOrFail();
         $this->assertSame('menunggu', $p->status);
         $this->assertDatabaseMissing('hewans', ['nama' => 'Bruno']);
 
@@ -321,7 +312,7 @@ class PengembanganPetHavenTest extends TestCase
         $this->assertSame($pemilik->id, $hewan->pemilik_id);
         $this->assertSame('disetujui', $p->fresh()->status);
         $this->assertSame($petugas->id, $p->fresh()->diproses_oleh);
-        Notification::assertSentTo($pemilik, StatusPenitipanNotification::class);
+        Notification::assertSentTo($pemilik, \App\Notifications\StatusPenitipanNotification::class);
         $this->get('/hewan')->assertSee('Bruno');
     }
 
@@ -331,7 +322,7 @@ class PengembanganPetHavenTest extends TestCase
         Notification::fake();
         $pemilik = $this->user('adopter');
         $this->actingAs($pemilik)->post('/titip-hewan', $this->formTitip());
-        $p = PenitipanHewan::firstOrFail();
+        $p = \App\Models\PenitipanHewan::firstOrFail();
 
         $petugas = $this->user('petugas');
         $this->actingAs($petugas)->post("/petugas/penitipan/{$p->id}/tolak", [])->assertSessionHasErrors('catatan');
@@ -358,7 +349,7 @@ class PengembanganPetHavenTest extends TestCase
         $this->actingAs($u)->post('/titip-hewan', ['nama' => 'X'])->assertSessionHasErrors(['kategori_id', 'foto', 'setuju', 'alasan_titip']);
 
         $this->post('/titip-hewan', $this->formTitip());
-        $p = PenitipanHewan::firstOrFail();
+        $p = \App\Models\PenitipanHewan::firstOrFail();
 
         $this->actingAs($this->user('adopter'))->delete("/titip-hewan/{$p->id}")->assertForbidden();
         $this->actingAs($u)->delete("/titip-hewan/{$p->id}")->assertRedirect();

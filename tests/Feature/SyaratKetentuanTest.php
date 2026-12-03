@@ -44,14 +44,11 @@ class SyaratKetentuanTest extends TestCase
 
         $this->actingAs($this->user('admin'))
             ->get(route('admin.syarat-ketentuan.edit'))
-            ->assertRedirect(route('profile.edit'));
-
-        $this->get(route('profile.edit'))
             ->assertOk()
             ->assertSee('Simpan perubahan');
 
         $this->put(route('admin.syarat-ketentuan.update'), ['content' => $content])
-            ->assertRedirectToRoute('profile.edit')
+            ->assertRedirectToRoute('admin.syarat-ketentuan.edit')
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('terms_and_conditions', [

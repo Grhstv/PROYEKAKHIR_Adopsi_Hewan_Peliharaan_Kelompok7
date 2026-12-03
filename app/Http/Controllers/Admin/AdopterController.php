@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AdopterProfile;
+use App\Models\Adopsi;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -25,23 +25,18 @@ class AdopterController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $rp = request()->routeIs('petugas.*') ? 'petugas' : 'admin';
-
-        return view('admin.adopter.index', compact('adopters', 'cari', 'rp'));
+        return view('admin.adopter.index', compact('adopters', 'cari'));
     }
 
     public function show(User $user)
     {
         abort_unless($user->hasRole('adopter'), 404);
 
-        $rp = request()->routeIs('petugas.*') ? 'petugas' : 'admin';
-
         return view('admin.adopter.show', [
-            'user' => $user,
-            'profile' => $user->adopterProfile ?? new AdopterProfile(['user_id' => $user->id]),
+            'user'    => $user,
+            'profile' => $user->adopterProfile ?? new \App\Models\AdopterProfile(['user_id' => $user->id]),
             'adopsis' => $user->adopsis()->with('hewan')->latest()->get(),
-            'ringkas' => $rp === 'petugas',
-            'rp' => $rp,
+            'ringkas' => $this->area() === 'petugas',
         ]);
     }
 }
