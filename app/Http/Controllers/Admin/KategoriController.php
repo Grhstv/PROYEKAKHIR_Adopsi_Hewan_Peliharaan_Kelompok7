@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Kategori;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,7 +24,8 @@ class KategoriController extends Controller
             'nama' => ['required', 'string', 'min:2', 'max:50', 'unique:kategoris,nama'],
         ]);
 
-        Kategori::create(['nama' => $data['nama'], 'slug' => Str::slug($data['nama'])]);
+        $k = Kategori::create(['nama' => $data['nama'], 'slug' => Str::slug($data['nama'])]);
+        ActivityLog::catat('hewan.ubah', 'Menambahkan kategori '.$k->nama.'.', $k);
 
         return back()->with('success', 'Kategori ditambahkan.');
     }

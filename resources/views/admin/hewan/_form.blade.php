@@ -38,6 +38,35 @@
         <x-text-input id="umur_bulan" name="umur_bulan" type="number" min="0" max="360" class="mt-1 block w-full rounded-xl border-[#e3e7df] focus:border-[#78977a] focus:ring-[#78977a]" :value="old('umur_bulan', $hewan->umur_bulan)" required />
         <x-input-error :messages="$errors->get('umur_bulan')" class="mt-2" />
     </div>
+    <div class="sm:col-span-2" x-data="{ tipe: @js(old('tipe_iklan', $hewan->tipe_iklan ?? 'gratis')) }">
+        <div class="grid gap-5 sm:grid-cols-2">
+            <div>
+                <x-input-label for="tipe_iklan" value="Jenis iklan" />
+                <select id="tipe_iklan" name="tipe_iklan" x-model="tipe" class="mt-1 block w-full rounded-xl border-[#e3e7df] shadow-sm focus:border-[#78977a] focus:ring-[#78977a]" required>
+                    <option value="gratis">Adopsi gratis</option>
+                    <option value="berbayar">Berbayar (hubungi penjual)</option>
+                </select>
+                <x-input-error :messages="$errors->get('tipe_iklan')" class="mt-2" />
+            </div>
+            <div x-show="tipe === 'berbayar'" x-cloak>
+                <x-input-label for="harga" value="Harga (Rp)" />
+                <x-text-input id="harga" name="harga" type="number" min="1" step="1" class="mt-1 block w-full rounded-xl border-[#e3e7df] focus:border-[#78977a] focus:ring-[#78977a]" :value="old('harga', $hewan->harga)" ::required="tipe === 'berbayar'" />
+                <x-input-error :messages="$errors->get('harga')" class="mt-2" />
+            </div>
+        </div>
+        <p class="mt-3 rounded-xl bg-[#f7f8f4] p-3 text-xs leading-5 text-[#68766b]">PetHaven tidak menerima pembayaran. Untuk iklan berbayar, calon pembeli menghubungi penjual langsung melalui WhatsApp.</p>
+    </div>
+    <div>
+        <x-input-label for="lokasi" value="Lokasi hewan" />
+        <x-text-input id="lokasi" name="lokasi" type="text" class="mt-1 block w-full rounded-xl border-[#e3e7df] focus:border-[#78977a] focus:ring-[#78977a]" :value="old('lokasi', $hewan->lokasi)" placeholder="Contoh: Bandung, Jawa Barat" required />
+        <x-input-error :messages="$errors->get('lokasi')" class="mt-2" />
+    </div>
+    <div>
+        <x-input-label for="kontak_wa" value="WhatsApp penjual (opsional)" />
+        <x-text-input id="kontak_wa" name="kontak_wa" type="tel" class="mt-1 block w-full rounded-xl border-[#e3e7df] focus:border-[#78977a] focus:ring-[#78977a]" :value="old('kontak_wa', $hewan->kontak_wa)" placeholder="08xxxxxxxxxx" />
+        <x-input-error :messages="$errors->get('kontak_wa')" class="mt-2" />
+        <p class="mt-1 text-xs text-[#879186]">Jika kosong, calon adopter akan diarahkan ke WhatsApp pemilik atau admin.</p>
+    </div>
     <div class="sm:col-span-2">
         <x-input-label for="kesehatan" value="Kondisi kesehatan" />
         <x-text-input id="kesehatan" name="kesehatan" type="text" class="mt-1 block w-full rounded-xl border-[#e3e7df] focus:border-[#78977a] focus:ring-[#78977a]" :value="old('kesehatan', $hewan->kesehatan)" placeholder="Contoh: Sehat, aktif, bebas kutu dan jamur" />

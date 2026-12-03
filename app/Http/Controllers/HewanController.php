@@ -14,11 +14,16 @@ class HewanController extends Controller
     {
         $status = $request->input('status', 'tersedia');
 
-        $hewans = Hewan::with('kategori')
+        $tipeIklan = $request->input('tipe_iklan');
+
+        $hewans = Hewan::denganInfoMarketplace($request->user()?->id)
+            ->with('kategori')
             ->cari($request->input('cari'))
             ->when($request->filled('kategori'), fn ($q) => $q->where('kategori_id', $request->integer('kategori')))
             ->when(in_array($request->input('jenis_kelamin'), ['jantan', 'betina'], true),
                 fn ($q) => $q->where('jenis_kelamin', $request->input('jenis_kelamin')))
+            ->when(in_array($tipeIklan, [Hewan::GRATIS, Hewan::BERBAYAR], true),
+                fn ($q) => $q->where('tipe_iklan', $tipeIklan))
             ->when(in_array($status, [Hewan::TERSEDIA, Hewan::TERADOPSI], true),
                 fn ($q) => $q->where('status', $status))
             ->latest()
@@ -26,15 +31,19 @@ class HewanController extends Controller
             ->withQueryString();
 
         return view('hewan.index', [
-            'hewans'    => $hewans,
+            'hewans' => $hewans,
             'kategoris' => Kategori::orderBy('nama')->get(),
-            'status'    => $status,
+            'status' => $status,
+            'tipeIklan' => $tipeIklan,
         ]);
     }
 
     public function show(Request $request, Hewan $hewan)
     {
-        $hewan->load('kategori');
+        $hewan->load(['kategori', 'fotos'])->loadCount('likes');
+        $sudahMenyukai = $request->user()
+            ? $hewan->likes()->whereKey($request->user()->id)->exists()
+            : false;
 
         $sudahMengajukan = $request->user()
             ? Adopsi::where('user_id', $request->user()->id)
@@ -43,11 +52,13 @@ class HewanController extends Controller
                 ->exists()
             : false;
 
-        $serupa = Hewan::with('kategori')->tersedia()
+        $serupa = Hewan::denganInfoMarketplace($request->user()?->id)
+            ->with('kategori')
+            ->tersedia()
             ->where('kategori_id', $hewan->kategori_id)
             ->where('id', '!=', $hewan->id)
             ->latest()->take(3)->get();
 
-        return view('hewan.show', compact('hewan', 'sudahMengajukan', 'serupa'));
+        return view('hewan.show', compact('hewan', 'sudahMengajukan', 'sudahMenyukai', 'serupa'));
     }
 }

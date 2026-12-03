@@ -4,32 +4,39 @@
     </x-slot>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <p class="text-gray-700">Halo, <strong>{{ Auth::user()->name }}</strong>. Berikut ringkasan pengajuan adopsi Anda.</p>
+        <p class="text-gray-700">Halo, <strong>{{ Auth::user()->name }}</strong>. Jelajahi katalog untuk melihat hewan gratis atau berbayar. Kirim pengajuan dari halaman detail; pemilik akan menghubungimu melalui WhatsApp setelah menyetujuinya.</p>
 
-        <div class="mt-4 grid gap-4 sm:grid-cols-4">
-            @foreach (['menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'] as $kunci => $label)
-                <div class="rounded-lg bg-white p-5 shadow">
-                    <div class="text-3xl font-bold text-indigo-600">{{ $ringkasan[$kunci] ?? 0 }}</div>
-                    <div class="text-sm text-gray-500">{{ $label }}</div>
-                </div>
-            @endforeach
-        </div>
-
-        <div class="mt-8 rounded-lg bg-white p-6 shadow">
-            <div class="flex items-center justify-between">
-                <h3 class="font-semibold text-gray-800">Pengajuan terakhir</h3>
-                <a href="{{ route('adopsi.index') }}" class="text-sm text-indigo-600 hover:underline">Lihat semua</a>
-            </div>
-            <ul class="mt-4 divide-y">
-                @forelse ($terakhir as $a)
-                    <li class="flex items-center justify-between py-3 text-sm">
-                        <a href="{{ route('hewan.show', $a->hewan) }}" class="font-medium text-gray-800 hover:underline">{{ $a->hewan->nama }}</a>
-                        <x-badge :status="$a->status" />
-                    </li>
-                @empty
-                    <li class="py-3 text-sm text-gray-500">Belum ada pengajuan. <a href="{{ route('hewan.index') }}" class="text-indigo-600 hover:underline">Cari hewan untuk diadopsi</a>.</li>
-                @endforelse
-            </ul>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <a href="{{ route('hewan.index') }}" class="rounded-2xl border border-[#e6e8df] bg-white p-6 shadow-sm transition hover:border-[#b6c9b5] hover:shadow-md">
+                <h3 class="font-semibold text-[#314638]">Cari hewan</h3>
+                <p class="mt-2 text-sm leading-6 text-[#788176]">Lihat informasi, lokasi, harga, dan kirim pengajuan kepada pemilik.</p>
+            </a>
+            @if ($hasAdoptionApplications)
+                <a href="{{ route('adopsi.index') }}" class="rounded-2xl border border-[#e6e8df] bg-white p-6 shadow-sm transition hover:border-[#b6c9b5] hover:shadow-md">
+                    <h3 class="font-semibold text-[#314638]">Riwayat beli/adopsi</h3>
+                    <p class="mt-2 text-sm leading-6 text-[#788176]">Pantau status pengajuan adopsi gratis atau pembelian.</p>
+                </a>
+            @endif
+            @can('mengajukan jadi penjual')
+                <a href="{{ route('penjual.permohonan.index') }}" class="rounded-2xl border border-[#e6e8df] bg-white p-6 shadow-sm transition hover:border-[#b6c9b5] hover:shadow-md">
+                    <h3 class="font-semibold text-[#314638]">
+                        @if ($sellerApplication?->status === \App\Models\PengajuanPenjual::MENUNGGU)
+                            Permohonan penjual sedang diperiksa
+                        @elseif ($sellerApplication?->status === \App\Models\PengajuanPenjual::DITOLAK)
+                            Perbaiki permohonan penjual
+                        @else
+                            Daftar jadi penjual
+                        @endif
+                    </h3>
+                    <p class="mt-2 text-sm leading-6 text-[#788176]">
+                        @if ($sellerApplication?->status === \App\Models\PengajuanPenjual::MENUNGGU)
+                            Lihat status dan catatan pemeriksaan admin.
+                        @else
+                            Lengkapi verifikasi sebelum memasang iklan hewan.
+                        @endif
+                    </p>
+                </a>
+            @endcan
         </div>
     </div>
 </x-app-layout>
