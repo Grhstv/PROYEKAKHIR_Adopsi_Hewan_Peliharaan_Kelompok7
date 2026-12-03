@@ -1,14 +1,18 @@
 @php
-    $isDashboardLayout = auth()->check()
-        && (request()->routeIs('dashboard') || request()->routeIs('admin.*'));
+    $authenticatedUser = auth()->user();
+    $isDashboardLayout = $authenticatedUser
+        && $authenticatedUser->hasAnyRole(['admin', 'petugas', 'penjual'])
+        && request()->routeIs('dashboard', 'admin.*', 'petugas.*', 'penjual.*', 'pemilik.pengajuan.*', 'profile.*', 'adopter.profile.*', 'adopsi.*');
 
     if ($isDashboardLayout) {
-        $authenticatedUser = auth()->user();
-        $roleName = $authenticatedUser->getRoleNames()->first();
+        $roleName = collect(['admin', 'petugas', 'penjual'])
+            ->first(fn (string $role): bool => $authenticatedUser->hasRole($role))
+            ?? $authenticatedUser->getRoleNames()->first();
         $roleLabels = [
             'admin' => 'Administrator',
             'petugas' => 'Petugas',
             'adopter' => 'Adopter',
+            'penjual' => 'Penjual',
             'rescuer' => 'Rescuer',
             'pet_ambassador' => 'Pet Ambassador',
         ];
@@ -41,11 +45,13 @@
                     @include('layouts.partials.navbar', [
                         'userRoleLabel' => $userRoleLabel,
                         'userInitial' => $userInitial,
-                        'headerSlot' => $header ?? null,
                     ])
 
-                    <main class="flex min-h-[calc(100vh-5rem)] flex-col bg-[#f7f6f1] p-4 sm:p-6">
+                    <main class="flex min-h-[calc(100vh-5rem)] flex-col bg-[#f7f6f1] p-4 sm:p-6 lg:p-8">
                         <x-flash />
+                        @if (isset($header) && $header)
+                            <div class="mb-6">{{ $header }}</div>
+                        @endif
                         @yield('content', $slot ?? '')
 
                         <footer class="mt-auto border-t border-[#e5e8df] pt-5 text-xs text-[#788176]">
@@ -59,7 +65,7 @@
                 @include('layouts.navigation')
 
                 @isset($header)
-                    <header class="bg-white shadow">
+                    <header class="border-b border-[#e5e8df] bg-white">
                         <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                             {{ $header }}
                         </div>
@@ -75,8 +81,8 @@
                     <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-7 text-sm text-[#788176] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold text-[#365b45]"><x-paw-mark class="h-5 w-5" /> {{ config('app.name', 'PetHaven') }}</a>
                         <p>&copy; {{ date('Y') }} PetHaven. Setiap sahabat layak mendapat rumah yang penuh kasih.</p>
+                        <a href="https://wa.me/6285704774782" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#365b45] hover:underline">Hubungi admin via WhatsApp: 085704774782</a>
                     </div>
-                </div>
             </div>
         @endif
     </body>

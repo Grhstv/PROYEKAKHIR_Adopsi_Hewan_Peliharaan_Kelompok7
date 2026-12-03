@@ -6,13 +6,14 @@
 
 @section('content')
     <div class="mx-auto w-full max-w-7xl space-y-6">
-        <section aria-label="Ringkasan data" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section aria-label="Ringkasan data" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
             @foreach ([
                 ['label' => 'Total Hewan', 'value' => $totalHewan],
                 ['label' => 'Tersedia', 'value' => $totalTersedia],
                 ['label' => 'Teradopsi', 'value' => $totalTeradopsi],
                 ['label' => 'Pengajuan Menunggu', 'value' => $totalMenunggu],
                 ['label' => 'Adopter', 'value' => $totalAdopter],
+                ['label' => 'Total petugas', 'value' => $totalPetugas],
             ] as $metric)
                 <article class="rounded-2xl border border-[#e5e8df] bg-white p-5 shadow-sm">
                     <p class="text-sm font-medium text-[#68766b]">{{ $metric['label'] }}</p>

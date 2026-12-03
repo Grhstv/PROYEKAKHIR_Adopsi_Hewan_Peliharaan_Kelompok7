@@ -27,7 +27,9 @@ class PenitipanController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('penitipan.verifikasi', compact('penitipans', 'status'));
+        $rp = request()->routeIs('admin.*') ? 'admin' : 'petugas';
+
+        return view('penitipan.verifikasi', compact('penitipans', 'status', 'rp'));
     }
 
     public function setujui(Request $request, PenitipanHewan $penitipan)
@@ -42,35 +44,35 @@ class PenitipanController extends Controller
 
             // Hewan baru tercatat (dan tampil di katalog) hanya setelah disetujui.
             $hewan = Hewan::create([
-                'kategori_id'   => $p->kategori_id,
-                'nama'          => $p->nama,
-                'ras'           => $p->ras,
+                'kategori_id' => $p->kategori_id,
+                'nama' => $p->nama,
+                'ras' => $p->ras,
                 'jenis_kelamin' => $p->jenis_kelamin,
-                'umur_bulan'    => $p->umur_bulan,
-                'warna'         => $p->warna,
-                'deskripsi'     => $p->deskripsi,
-                'kesehatan'     => $p->kesehatan,
-                'sudah_vaksin'  => $p->sudah_vaksin,
-                'sudah_steril'  => $p->sudah_steril,
-                'foto'          => $p->foto,
-                'status'        => Hewan::TERSEDIA,
-                'pemilik_id'    => $p->user_id,
+                'umur_bulan' => $p->umur_bulan,
+                'warna' => $p->warna,
+                'deskripsi' => $p->deskripsi,
+                'kesehatan' => $p->kesehatan,
+                'sudah_vaksin' => $p->sudah_vaksin,
+                'sudah_steril' => $p->sudah_steril,
+                'foto' => $p->foto,
+                'status' => Hewan::TERSEDIA,
+                'pemilik_id' => $p->user_id,
             ]);
 
             HewanMutation::create([
-                'hewan_id'   => $hewan->id,
+                'hewan_id' => $hewan->id,
                 'nama_hewan' => $hewan->nama,
-                'jenis'      => HewanMutation::DITAMBAHKAN,
-                'user_id'    => $request->user()->id,
+                'jenis' => HewanMutation::DITAMBAHKAN,
+                'user_id' => $request->user()->id,
                 'keterangan' => 'Hewan dititipkan oleh '.$p->user->name.' dan disetujui petugas.',
             ]);
 
             $p->update([
-                'status'          => PenitipanHewan::DISETUJUI,
+                'status' => PenitipanHewan::DISETUJUI,
                 'catatan_petugas' => $data['catatan'] ?? null,
-                'diproses_oleh'   => $request->user()->id,
-                'diproses_at'     => now(),
-                'hewan_id'        => $hewan->id,
+                'diproses_oleh' => $request->user()->id,
+                'diproses_at' => now(),
+                'hewan_id' => $hewan->id,
             ]);
 
             return null;
@@ -100,11 +102,11 @@ class PenitipanController extends Controller
         }
 
         $penitipan->update([
-            'status'          => PenitipanHewan::DITOLAK,
+            'status' => PenitipanHewan::DITOLAK,
             'catatan_petugas' => $data['catatan'],
-            'foto'            => null,
-            'diproses_oleh'   => $request->user()->id,
-            'diproses_at'     => now(),
+            'foto' => null,
+            'diproses_oleh' => $request->user()->id,
+            'diproses_at' => now(),
         ]);
 
         $penitipan->load('user');

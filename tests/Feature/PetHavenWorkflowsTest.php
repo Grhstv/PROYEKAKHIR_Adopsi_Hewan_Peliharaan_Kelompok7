@@ -28,6 +28,9 @@ class PetHavenWorkflowsTest extends TestCase
     {
         $user = User::factory()->create();
         $user->assignRole($role);
+        if ($role === 'adopter') {
+            $user->adopterProfile()->create(AdopsiTest::profilLengkap());
+        }
 
         return $user;
     }
@@ -55,8 +58,12 @@ class PetHavenWorkflowsTest extends TestCase
             'tempat_tinggal' => 'rumah_sendiri',
             'pengalaman' => 'pernah',
             'no_telepon' => '081234567890',
+            'jumlah_anggota_keluarga' => 2,
+            'persetujuan_keluarga' => '1',
+            'jumlah_hewan_dipelihara' => 0,
+            'kesiapan_kebutuhan' => 'Saya siap memenuhi makanan dan pemeriksaan rutin.',
             'setuju' => '1',
-            'setuju_syarat_ketentuan' => '1',
+            'setuju_syarat' => '1',
         ];
     }
 
@@ -88,11 +95,11 @@ class PetHavenWorkflowsTest extends TestCase
         $hewan = $this->hewan();
         $adopter = $this->user('adopter');
         $data = $this->adoptionData();
-        unset($data['setuju_syarat_ketentuan']);
+        unset($data['setuju_syarat']);
 
         $this->actingAs($adopter)
             ->post(route('adopsi.store', $hewan), $data)
-            ->assertSessionHasErrors('setuju_syarat_ketentuan');
+            ->assertSessionHasErrors('setuju_syarat');
 
         $this->assertDatabaseCount('adopsis', 0);
     }

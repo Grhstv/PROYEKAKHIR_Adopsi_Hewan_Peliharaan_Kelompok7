@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Adopsi;
+use App\Models\PengajuanPenjual;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -21,8 +22,14 @@ class AppServiceProvider extends ServiceProvider
             $pendingAdoptionCount = auth()->user()?->can('kelola pengajuan adopsi')
                 ? Adopsi::query()->where('status', Adopsi::MENUNGGU)->count()
                 : 0;
+            $pendingSellerCount = auth()->user()?->can('kelola pengajuan penjual')
+                ? PengajuanPenjual::query()->where('status', PengajuanPenjual::MENUNGGU)->count()
+                : 0;
 
-            $view->with('pendingAdoptionCount', $pendingAdoptionCount);
+            $view->with([
+                'pendingAdoptionCount' => $pendingAdoptionCount,
+                'pendingSellerCount' => $pendingSellerCount,
+            ]);
         });
 
         // Di Vercel request masuk lewat proxy HTTPS; paksa link/aset memakai https.
