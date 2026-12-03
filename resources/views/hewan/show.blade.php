@@ -17,7 +17,11 @@
                 @endif
                 <span class="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm font-semibold {{ $hewan->status === \App\Models\Hewan::TERSEDIA ? 'text-[#42654a]' : 'text-[#777f77]' }}">
                     <span class="h-2 w-2 rounded-full {{ $hewan->status === \App\Models\Hewan::TERSEDIA ? 'bg-[#6d9a70]' : 'bg-[#a0a69e]' }}"></span>
-                    {{ $hewan->status === \App\Models\Hewan::TERSEDIA ? 'Siap diadopsi' : 'Sudah diadopsi' }}
+                    {{ match($hewan->status) {
+                        \App\Models\Hewan::TERSEDIA => 'Siap diadopsi',
+                        \App\Models\Hewan::DALAM_PROSES_SELEKSI => 'Dalam proses seleksi',
+                        default => 'Sudah diadopsi',
+                    } }}
                 </span>
             </div>
 
@@ -32,6 +36,10 @@
                     <div class="rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Warna</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->warna ?? 'Belum diketahui' }}</dd></div>
                     <div class="rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Vaksinasi</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->sudah_vaksin ? 'Sudah vaksin' : 'Belum vaksin' }}</dd></div>
                     <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Kesehatan</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->kesehatan ?? 'Informasi belum tersedia' }}</dd></div>
+                    <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Biaya pengganti perawatan</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}</dd></div>
+                    @if($hewan->karakter)
+                        <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Karakter</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->karakter }}</dd></div>
+                    @endif
                     <div class="col-span-2 flex items-center justify-between rounded-xl border border-[#e9ede5] px-4 py-3">
                         <span class="text-sm text-[#68766b]">Sterilisasi</span>
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $hewan->sudah_steril ? 'bg-[#edf4eb] text-[#4c7552]' : 'bg-[#f5f1e7] text-[#8b7854]' }}">{{ $hewan->sudah_steril ? 'Sudah steril' : 'Belum steril' }}</span>
@@ -44,8 +52,10 @@
                 </div>
 
                 <div class="mt-6">
-                    @if ($hewan->status !== \App\Models\Hewan::TERSEDIA)
+                    @if ($hewan->status === \App\Models\Hewan::TERADOPSI)
                         <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Kabar baik, {{ $hewan->nama }} sudah menemukan rumah baru. Terima kasih sudah ikut peduli.</p>
+                    @elseif ($hewan->status === \App\Models\Hewan::DALAM_PROSES_SELEKSI)
+                        <p class="rounded-xl bg-[#fcf8ed] p-4 text-sm leading-6 text-[#806b3e]">{{ $hewan->nama }} sedang menjalani proses seleksi adopsi.</p>
                     @elseif (! auth()->check())
                         <a href="{{ route('login') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#365b45] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2 sm:w-auto">
                             Masuk untuk mengajukan adopsi <span aria-hidden="true">→</span>
@@ -61,6 +71,22 @@
                             @endif
                         @endcan
                     @endif
+                    @auth
+                        @can('mengajukan adopsi')
+                            <form method="POST" action="{{ route('favorites.toggle', $hewan) }}" class="mt-3 inline-block">
+                                @csrf
+                                <button class="rounded-xl border border-[#dfe5dc] px-4 py-2.5 text-sm font-semibold text-[#365b45]">{{ $isFavorite ? '♥ Tersimpan di favorit' : '♡ Simpan ke favorit' }}</button>
+                            </form>
+                        @endcan
+                        @if ($hewan->rescuer_id && $hewan->status !== \App\Models\Hewan::TERADOPSI)
+                            @can('mengajukan adopsi')
+                                <form method="POST" action="{{ route('chat.start', $hewan) }}" class="mt-3 inline-block">
+                                    @csrf
+                                    <button class="rounded-xl border border-[#dfe5dc] px-4 py-2.5 text-sm font-semibold text-[#365b45]">Chat Rescuer</button>
+                                </form>
+                            @endcan
+                        @endif
+                    @endauth
                     <p class="mt-3 text-xs leading-5 text-[#8b9388]">Pastikan kamu siap memenuhi kebutuhan perawatan dan komitmen jangka panjangnya.</p>
                 </div>
             </div>

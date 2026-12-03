@@ -7,6 +7,7 @@ use App\Http\Requests\HewanRequest;
 use App\Models\Hewan;
 use App\Models\HewanMutation;
 use App\Models\Kategori;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -99,5 +100,20 @@ class HewanController extends Controller
         $hewan->delete();
 
         return redirect()->route('admin.hewan.index')->with('success', 'Data hewan dihapus.');
+    }
+
+    public function moderate(Request $request, Hewan $hewan): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'moderation_reason' => ['required_if:decision,rejected', 'nullable', 'string', 'max:500'],
+        ]);
+
+        $hewan->update([
+            'moderation_status' => $data['decision'],
+            'moderation_reason' => $data['decision'] === 'rejected' ? $data['moderation_reason'] : null,
+        ]);
+
+        return back()->with('success', 'Moderasi profil hewan berhasil disimpan.');
     }
 }

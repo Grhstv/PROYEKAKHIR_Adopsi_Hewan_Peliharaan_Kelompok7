@@ -42,6 +42,7 @@
                     <label for="filter-status" class="sr-only">Pilih status</label>
                     <select id="filter-status" name="status" class="h-12 w-full rounded-xl border-[#e3e7df] text-sm text-[#526055] focus:border-[#78977a] focus:ring-[#78977a]">
                         <option value="tersedia" @selected($status === 'tersedia')>Siap diadopsi</option>
+                        <option value="dalam_proses_seleksi" @selected($status === 'dalam_proses_seleksi')>Dalam proses seleksi</option>
                         <option value="teradopsi" @selected($status === 'teradopsi')>Sudah diadopsi</option>
                         <option value="semua" @selected($status === 'semua')>Semua status</option>
                     </select>

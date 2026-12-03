@@ -12,6 +12,20 @@
                 @auth
                     @can('mengajukan adopsi')
                         <a href="{{ route('adopsi.index') }}" class="text-sm font-semibold {{ request()->routeIs('adopsi.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Adopsi saya</a>
+                        <a href="{{ route('favorites.index') }}" class="text-sm font-semibold {{ request()->routeIs('favorites.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Favorit</a>
+                    @endcan
+                    <a href="{{ route('chat.index') }}" class="text-sm font-semibold {{ request()->routeIs('chat.*') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Pesan</a>
+                    @can('mengajukan adopsi')
+                        @if (Auth::user()->hasRole('rescuer'))
+                            <a href="{{ route('rescuer.pets.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Ruang Rescuer</a>
+                        @else
+                            <a href="{{ route('rescuer.apply') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Daftar jadi Rescuer</a>
+                        @endif
+                        @if (Auth::user()->hasRole('pet_ambassador'))
+                            <a href="{{ route('ambassador.show') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pet Ambassador</a>
+                        @else
+                            <a href="{{ route('ambassador.apply') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Jadi Ambassador</a>
+                        @endif
                     @endcan
                     @can('kelola hewan')
                         <a href="{{ route('admin.hewan.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Kelola hewan</a>
@@ -25,6 +39,12 @@
                     @endcan
                     @can('kelola pengguna')
                         <a href="{{ route('admin.pengguna.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pengguna</a>
+                    @endcan
+                    @can('verifikasi rescuer')
+                        <a href="{{ route('admin.rescuers.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Verifikasi Rescuer</a>
+                    @endcan
+                    @can('kelola pengumuman')
+                        <a href="{{ route('admin.announcements.index') }}" class="text-sm font-semibold text-[#778176] hover:text-[#365b45]">Pengumuman</a>
                     @endcan
                     @can('melihat riwayat adopsi sendiri')
                         <a href="{{ route('laporan.customer') }}" class="text-sm font-semibold {{ request()->routeIs('laporan.customer') ? 'text-[#365b45]' : 'text-[#778176] hover:text-[#365b45]' }}">Laporan saya</a>
@@ -76,7 +96,19 @@
             @auth
                 @can('mengajukan adopsi')
                     <a href="{{ route('adopsi.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Adopsi saya</a>
+                    <a href="{{ route('favorites.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Favorit</a>
+                    @if (Auth::user()->hasRole('rescuer'))
+                        <a href="{{ route('rescuer.pets.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Ruang Rescuer</a>
+                    @else
+                        <a href="{{ route('rescuer.apply') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Daftar jadi Rescuer / Shelter</a>
+                    @endif
+                    @if (Auth::user()->hasRole('pet_ambassador'))
+                        <a href="{{ route('ambassador.show') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pet Ambassador</a>
+                    @else
+                        <a href="{{ route('ambassador.apply') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Jadi Ambassador</a>
+                    @endif
                 @endcan
+                <a href="{{ route('chat.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pesan</a>
                 @can('kelola hewan')
                     <a href="{{ route('admin.hewan.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Kelola hewan</a>
                 @endcan
@@ -89,6 +121,12 @@
                 @endcan
                 @can('kelola pengguna')
                     <a href="{{ route('admin.pengguna.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pengguna</a>
+                @endcan
+                @can('verifikasi rescuer')
+                    <a href="{{ route('admin.rescuers.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Verifikasi Rescuer</a>
+                @endcan
+                @can('kelola pengumuman')
+                    <a href="{{ route('admin.announcements.index') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Pengumuman</a>
                 @endcan
                 @can('melihat riwayat adopsi sendiri')
                     <a href="{{ route('laporan.customer') }}" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#68766b] hover:bg-[#f0f3ed]">Laporan saya</a>

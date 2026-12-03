@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Storage;
 class Hewan extends Model
 {
     public const TERSEDIA = 'tersedia';
+
+    public const DALAM_PROSES_SELEKSI = 'dalam_proses_seleksi';
+
     public const TERADOPSI = 'teradopsi';
 
     // Nama tabel eksplisit karena "hewan" tidak mengikuti aturan jamak bahasa Inggris.
@@ -20,7 +23,8 @@ class Hewan extends Model
     protected $fillable = [
         'kategori_id', 'nama', 'ras', 'jenis_kelamin', 'umur_bulan', 'warna',
         'deskripsi', 'kesehatan', 'sudah_vaksin', 'sudah_steril',
-        'foto', 'foto_url', 'status',
+        'foto', 'foto_url', 'status', 'rescuer_id', 'karakter', 'adoption_fee',
+        'moderation_status', 'moderation_reason',
     ];
 
     protected function casts(): array
@@ -29,6 +33,7 @@ class Hewan extends Model
             'sudah_vaksin' => 'boolean',
             'sudah_steril' => 'boolean',
             'umur_bulan' => 'integer',
+            'adoption_fee' => 'integer',
         ];
     }
 
@@ -40,6 +45,11 @@ class Hewan extends Model
     public function adopsis(): HasMany
     {
         return $this->hasMany(Adopsi::class);
+    }
+
+    public function rescuer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rescuer_id');
     }
 
     /* ---------- Scope ---------- */
@@ -59,7 +69,7 @@ class Hewan extends Model
 
         return $q->where(function (Builder $w) use ($pola) {
             $w->whereRaw('LOWER(nama) LIKE ?', [$pola])
-              ->orWhereRaw('LOWER(ras) LIKE ?', [$pola]);
+                ->orWhereRaw('LOWER(ras) LIKE ?', [$pola]);
         });
     }
 

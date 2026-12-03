@@ -51,6 +51,7 @@ class AdopsiTest extends TestCase
             'alasan' => 'Saya ingin merawatnya dengan penuh kasih sayang.',
             'tempat_tinggal' => 'rumah_sendiri', 'pengalaman' => 'pernah',
             'no_telepon' => '081234567890', 'setuju' => '1',
+            'setuju_syarat_ketentuan' => '1',
         ];
     }
 
@@ -139,7 +140,7 @@ class AdopsiTest extends TestCase
         $this->actingAs($this->user('admin'))->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi())->assertForbidden();
     }
 
-    public function test_07_setujui_menandai_teradopsi_dan_menolak_pengajuan_lain()
+    public function test_07_setujui_memulai_proses_seleksi_dan_menolak_pengajuan_lain()
     {
         $h = $this->hewan();
         $a1 = $this->user('adopter');
@@ -149,7 +150,7 @@ class AdopsiTest extends TestCase
 
         $this->actingAs($this->user('admin'))->post("/admin/adopsi/{$x->id}/setujui")->assertSessionHasNoErrors();
 
-        $this->assertSame('teradopsi', $h->fresh()->status);
+        $this->assertSame('dalam_proses_seleksi', $h->fresh()->status);
         $this->assertSame('disetujui', $x->fresh()->status);
         $this->assertSame('ditolak', $y->fresh()->status);
     }

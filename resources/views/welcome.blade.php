@@ -78,6 +78,22 @@
             </div>
         </section>
 
+        @if($announcements->isNotEmpty())
+            <section class="mx-auto max-w-7xl px-5 pt-10 sm:px-8 lg:px-10" aria-label="Pengumuman PetHaven">
+                <div class="rounded-2xl border border-[#e4e9dc] bg-[#edf3e9] p-5 sm:p-7">
+                    <p class="text-xs font-bold uppercase tracking-[.16em] text-[#c87852]">Kabar komunitas</p>
+                    <div class="mt-4 grid gap-4 md:grid-cols-3">
+                        @foreach($announcements as $announcement)
+                            <article class="rounded-xl border border-white/80 bg-white/80 p-4">
+                                <h2 class="font-semibold text-[#314638]">{{ $announcement->title }}</h2>
+                                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-[#68766b]">{{ $announcement->body }}</p>
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
         <section class="mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:px-10">
             <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                 <div>

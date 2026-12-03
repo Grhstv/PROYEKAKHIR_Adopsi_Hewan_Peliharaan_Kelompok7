@@ -4,16 +4,21 @@
     </x-slot>
 
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="mb-6 flex items-center gap-4 rounded-lg bg-white p-4 shadow">
+        <div class="mb-6 flex items-center gap-4 rounded-xl border border-[#e5e9e1] bg-white p-4 shadow-sm">
             <img src="{{ $hewan->foto_src }}" alt="Foto {{ $hewan->nama }}" class="h-20 w-20 rounded-md object-cover">
             <div>
                 <div class="font-semibold text-gray-800">{{ $hewan->nama }}</div>
                 <div class="text-sm text-gray-500">{{ $hewan->kategori->nama }} &middot; {{ $hewan->ras ?? 'Campuran' }} &middot; {{ $hewan->umur_label }}</div>
+                <div class="mt-1 text-sm font-semibold text-[#365b45]">Biaya pengganti: {{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}</div>
             </div>
         </div>
 
-        <form method="POST" action="{{ route('adopsi.store', $hewan) }}" class="space-y-5 rounded-lg bg-white p-6 shadow">
+        <form method="POST" action="{{ route('adopsi.store', $hewan) }}" class="space-y-5 rounded-xl border border-[#e5e9e1] bg-white p-6 shadow-sm">
             @csrf
+            @if($referralCode)
+                <input type="hidden" name="referral_code" value="{{ $referralCode }}">
+                <p class="rounded-xl bg-[#edf4eb] p-3 text-sm text-[#4c7552]">Tautan referral Pet Ambassador tercatat untuk pengajuan ini.</p>
+            @endif
 
             <div>
                 <x-input-label for="no_telepon" value="Nomor telepon / WhatsApp" />
@@ -50,9 +55,21 @@
             <div>
                 <label class="flex items-start gap-2 text-sm text-gray-700">
                     <input type="checkbox" name="setuju" value="1" class="mt-1 rounded border-gray-300" @checked(old('setuju'))>
-                    Saya sanggup merawat hewan ini dengan baik seumur hidupnya dan bersedia dihubungi pihak shelter.
+                    Saya sanggup merawat hewan ini seumur hidupnya, bersedia menjalani skrining, dan memahami biaya pengganti yang tercantum di atas jika ada.
                 </label>
                 <x-input-error :messages="$errors->get('setuju')" class="mt-2" />
+            </div>
+
+            <div class="rounded-xl border border-[#e5e9e1] bg-[#f7f8f4] p-4">
+                <a href="{{ route('syarat-ketentuan.show') }}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-[#365b45] underline decoration-[#9ab29a] underline-offset-4 hover:text-[#294936]">
+                    Baca Syarat &amp; Ketentuan PetHaven
+                </a>
+                <p class="mt-1 text-xs leading-5 text-[#718074]">Pastikan kamu memahami ketentuan penggunaan, proses skrining, dan tanggung jawab adopter sebelum mengirim pengajuan.</p>
+                <label class="mt-3 flex items-start gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="setuju_syarat_ketentuan" value="1" required class="mt-1 rounded border-gray-300" @checked(old('setuju_syarat_ketentuan'))>
+                    Saya telah membaca dan menyetujui Syarat &amp; Ketentuan PetHaven.
+                </label>
+                <x-input-error :messages="$errors->get('setuju_syarat_ketentuan')" class="mt-2" />
             </div>
 
             <div class="flex items-center gap-3">
