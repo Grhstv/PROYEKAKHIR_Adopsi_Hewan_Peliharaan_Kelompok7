@@ -49,9 +49,18 @@
                         <button class="mt-3 w-full rounded-xl bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800">Tolak Pengajuan</button>
                     </form>
                 @elseif ($adopsi->status === \App\Models\Adopsi::DISETUJUI)
+                    @php
+                        $nomorWhatsapp = preg_replace('/\D+/', '', $adopsi->no_telepon);
+
+                        if (str_starts_with($nomorWhatsapp, '0')) {
+                            $nomorWhatsapp = '62'.substr($nomorWhatsapp, 1);
+                        } elseif (str_starts_with($nomorWhatsapp, '8')) {
+                            $nomorWhatsapp = '62'.$nomorWhatsapp;
+                        }
+                    @endphp
                     <div class="sm:col-span-2 rounded-xl border border-emerald-100 bg-emerald-50 p-4">
                         <p class="text-sm leading-6 text-emerald-900">Pengajuan diterima. Lanjutkan komunikasi dan sepakati proses penyerahan serta harga (jika berbayar) secara langsung.</p>
-                        <a href="https://wa.me/{{ $adopsi->nomor_whatsapp }}?text={{ rawurlencode('Halo '.$adopsi->nama_lengkap.', saya pemilik '.$adopsi->hewan->nama.'. Pengajuan adopsi/pembelian Anda melalui PetHaven telah saya terima. Saya ingin berdiskusi lebih lanjut mengenai proses penyerahan hewan.') }}" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[#238b5c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1b7049] sm:w-auto">
+                        <a href="https://wa.me/{{ $nomorWhatsapp }}?text={{ rawurlencode('Halo '.$adopsi->nama_lengkap.', saya pemilik '.$adopsi->hewan->nama.'. Pengajuan adopsi/pembelian Anda melalui PetHaven telah saya terima. Saya ingin berdiskusi lebih lanjut mengenai proses penyerahan hewan.') }}" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-[#238b5c] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1b7049] sm:w-auto">
                             Hubungi calon adopter via WhatsApp
                         </a>
                     </div>

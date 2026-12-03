@@ -78,8 +78,8 @@ class PengajuanAdopsiController extends Controller
                 return 'Pengajuan ini sudah diproses.';
             }
 
-            if ($status === Adopsi::DISETUJUI && $hewan->status !== Hewan::TERSEDIA) {
-                return 'Hewan ini sudah tidak tersedia.';
+            if ($status === Adopsi::DISETUJUI && $hewan->status !== Hewan::DALAM_PROSES_SELEKSI) {
+                return 'Hewan ini sudah tidak tersedia untuk diproses.';
             }
 
             $pengajuan->update([
@@ -122,6 +122,10 @@ class PengajuanAdopsiController extends Controller
                         'diproses_oleh' => $request->user()->id,
                     ]);
                 }
+            } elseif (! $hewan->adopsis()
+                ->whereIn('status', [Adopsi::MENUNGGU, Adopsi::DISETUJUI])
+                ->exists()) {
+                $hewan->update(['status' => Hewan::TERSEDIA]);
             }
 
             return null;

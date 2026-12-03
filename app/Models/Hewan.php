@@ -6,11 +6,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 class Hewan extends Model
 {
+    public const GRATIS = 'gratis';
+
+    public const BERBAYAR = 'berbayar';
+
     public const TERSEDIA = 'tersedia';
 
     public const DALAM_PROSES_SELEKSI = 'dalam_proses_seleksi';
@@ -24,7 +29,8 @@ class Hewan extends Model
         'kategori_id', 'nama', 'ras', 'jenis_kelamin', 'umur_bulan', 'warna',
         'deskripsi', 'kesehatan', 'sudah_vaksin', 'sudah_steril',
         'foto', 'foto_url', 'status', 'rescuer_id', 'karakter', 'adoption_fee',
-        'moderation_status', 'moderation_reason',
+        'moderation_status', 'moderation_reason', 'pemilik_id', 'tipe_iklan', 'harga',
+        'lokasi', 'kontak_wa',
     ];
 
     protected function casts(): array
@@ -34,6 +40,7 @@ class Hewan extends Model
             'sudah_steril' => 'boolean',
             'umur_bulan' => 'integer',
             'adoption_fee' => 'integer',
+            'harga' => 'integer',
         ];
     }
 
@@ -47,9 +54,24 @@ class Hewan extends Model
         return $this->hasMany(Adopsi::class);
     }
 
+    public function fotos(): HasMany
+    {
+        return $this->hasMany(HewanFoto::class)->orderBy('urutan')->orderBy('id');
+    }
+
+    public function likes(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'hewan_likes')->withTimestamps();
+    }
+
     public function rescuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'rescuer_id');
+    }
+
+    public function pemilik(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pemilik_id');
     }
 
     /* ---------- Scope ---------- */

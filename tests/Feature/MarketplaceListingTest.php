@@ -45,6 +45,9 @@ class MarketplaceListingTest extends TestCase
     {
         $user = User::factory()->create();
         $user->assignRole($role);
+        if ($role === 'adopter') {
+            $user->adopterProfile()->create(AdopsiTest::profilLengkap());
+        }
 
         return $user;
     }
@@ -153,9 +156,9 @@ class MarketplaceListingTest extends TestCase
             'user_id' => $buyer->id,
             'pemilik_id' => $owner->id,
             'hewan_id' => $hewan->id,
-            'nama_lengkap' => $data['nama_lengkap'],
+            'nama_lengkap' => 'Adopter Pengujian',
             'no_telepon' => $data['no_telepon'],
-            'alamat' => $data['alamat'],
+            'alamat' => 'Jl. Mawar No. 1, Bandung',
             'jumlah_anggota_keluarga' => $data['jumlah_anggota_keluarga'],
             'persetujuan_keluarga' => 1,
             'jumlah_hewan_dipelihara' => $data['jumlah_hewan_dipelihara'],
@@ -216,12 +219,12 @@ class MarketplaceListingTest extends TestCase
             ->assertDontSee('Pembeli Lain');
 
         $this->actingAs($this->user('admin'))
-            ->get(route('admin.pengajuan.index'))
+            ->get(route('admin.adopsi.index'))
             ->assertOk()
             ->assertDontSee('Calon Pembeli')
             ->assertDontSee('Pembeli Lain');
 
-        $this->post(route('admin.pengajuan.setujui', $adopsi))
+        $this->post(route('admin.adopsi.setujui', $adopsi))
             ->assertNotFound();
 
         $this->assertDatabaseHas('adopsis', ['id' => $adopsi->id, 'status' => 'menunggu']);
@@ -259,6 +262,8 @@ class MarketplaceListingTest extends TestCase
             ->assertSee('081234567890')
             ->assertSee('Jl. Mawar No. 10, Bandung')
             ->assertSee('Terima Pengajuan');
+
+        $hewan->update(['status' => Hewan::DALAM_PROSES_SELEKSI]);
 
         $this->from(route('pemilik.pengajuan.show', $adopsi))
             ->post(route('pemilik.pengajuan.setujui', $adopsi))

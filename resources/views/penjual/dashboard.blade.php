@@ -1,5 +1,11 @@
-<x-app-layout>
-    <main class="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+@extends('layouts.app')
+
+@section('title', 'Dashboard Penjual | PetHaven')
+@section('page_title', 'Dashboard Penjual')
+@section('page_subtitle', 'Kelola iklan dan pengajuan adopsi.')
+
+@section('content')
+    <div class="mx-auto w-full max-w-7xl">
         <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[.16em] text-[#d77d55]">Ruang penjual</p>
@@ -53,5 +59,5 @@
                 @endforelse
             </div>
         </section>
-    </main>
-</x-app-layout>
+    </div>
+@endsection

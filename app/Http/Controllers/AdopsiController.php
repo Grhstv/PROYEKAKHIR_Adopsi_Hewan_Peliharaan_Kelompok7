@@ -10,6 +10,10 @@ use App\Models\Conversation;
 use App\Models\Hewan;
 use App\Models\HewanMutation;
 use App\Models\Message;
+use App\Models\TermsAndCondition;
+use App\Models\User;
+use App\Notifications\PengajuanBaruNotification;
+use App\Services\Notifikasi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +29,10 @@ class AdopsiController extends Controller
             return redirect()->route('hewan.show', $hewan)->with('error', 'Hewan ini sudah tidak tersedia untuk diadopsi.');
         }
 
+        if ($redirect = $this->profilBelumLengkap($request, $hewan)) {
+            return $redirect;
+        }
+
         $sudah = Adopsi::where('user_id', $request->user()->id)
             ->where('hewan_id', $hewan->id)->where('status', Adopsi::MENUNGGU)->exists();
         if ($sudah) {
@@ -37,20 +45,30 @@ class AdopsiController extends Controller
             ->where('user_id', '!=', $request->user()->id)
             ->value('referral_code');
 
-        return view('adopsi.create', compact('hewan', 'referralCode'));
+        return view('adopsi.create', [
+            'hewan' => $hewan,
+            'referralCode' => $referralCode,
+            'terms' => TermsAndCondition::aktif(),
+        ]);
     }
 
     public function store(AdopsiRequest $request, Hewan $hewan): RedirectResponse
     {
+        if ($redirect = $this->profilBelumLengkap($request, $hewan)) {
+            return $redirect;
+        }
+
         $user = $request->user();
-        $data = $request->safe()->except(['setuju', 'setuju_syarat_ketentuan']);
+        $profile = $user->adopterProfile;
+        $data = $request->safe()->except(['setuju', 'setuju_syarat']);
+        $terms = TermsAndCondition::aktif();
         $referralCode = AmbassadorProfile::query()
             ->where('referral_code', $request->input('referral_code'))
             ->where('status', 'approved')
             ->where('user_id', '!=', $user->id)
             ->value('referral_code');
 
-        $galat = DB::transaction(function () use ($user, $hewan, $data, $referralCode) {
+        $hasil = DB::transaction(function () use ($user, $profile, $hewan, $data, $referralCode, $terms) {
             $h = Hewan::whereKey($hewan->id)->lockForUpdate()->firstOrFail();
 
             if ($h->status !== Hewan::TERSEDIA) {
@@ -69,11 +87,21 @@ class AdopsiController extends Controller
             $adopsi = Adopsi::create($data + [
                 'user_id' => $user->id,
                 'hewan_id' => $h->id,
+                'nama_lengkap' => $profile?->nama_lengkap ?: $user->name,
+                'pemilik_id' => $h->pemilik_id,
+                'alamat' => $profile?->alamat,
+                'jumlah_anggota_keluarga' => $profile?->jumlah_anggota_keluarga,
+                'persetujuan_keluarga' => $profile?->persetujuan_keluarga,
+                'jumlah_hewan_dipelihara' => $profile?->jumlah_hewan_dipelihara,
+                'kesiapan_kebutuhan' => $profile?->kesiapan_kebutuhan,
                 'status' => Adopsi::MENUNGGU,
                 'adoption_fee' => $h->adoption_fee,
                 'fee_status' => $h->adoption_fee > 0 ? 'pending' : 'not_required',
                 'referral_code' => $referralCode,
+                'terms_version' => $terms['version'],
+                'terms_accepted' => true,
                 'terms_accepted_at' => now(),
+                'terms_snapshot' => $terms['content'],
             ]);
             $h->update(['status' => Hewan::DALAM_PROSES_SELEKSI]);
 
@@ -93,14 +121,33 @@ class AdopsiController extends Controller
                 $conversation->update(['last_message_at' => now()]);
             }
 
-            return null;
+            return $adopsi;
         });
 
-        if ($galat) {
-            return back()->withInput()->with('error', $galat);
+        if (is_string($hasil)) {
+            return back()->withInput()->with('error', $hasil);
         }
 
+        $hasil->load(['user', 'hewan']);
+        $penerima = $hasil->pemilik_id
+            ? User::findOrFail($hasil->pemilik_id)
+            : Notifikasi::staf();
+        Notifikasi::kirim($penerima, new PengajuanBaruNotification($hasil));
+
         return redirect()->route('adopsi.index')->with('success', 'Pengajuan adopsi terkirim. Tunggu tinjauan Rescuer/Shelter.');
+    }
+
+    private function profilBelumLengkap(Request $request, Hewan $hewan): ?RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->hasRole('admin') || $user->adopterProfile?->isComplete()) {
+            return null;
+        }
+
+        session(['url.profil_kembali' => route('adopsi.create', $hewan)]);
+
+        return redirect()->route('adopter.profile.edit')
+            ->with('error', 'Lengkapi profil adopter terlebih dahulu sebelum mengajukan adopsi.');
     }
 
     /** Riwayat milik sendiri: query selalu dibatasi user yang login. */

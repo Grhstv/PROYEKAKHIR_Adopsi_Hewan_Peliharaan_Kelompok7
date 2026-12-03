@@ -21,17 +21,33 @@ class DashboardLayoutTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
-    public function test_adopter_dashboard_uses_the_dashboard_layout_and_role_menu(): void
+    public function test_adopter_dashboard_entry_redirects_to_the_public_homepage(): void
     {
         $adopter = User::factory()->create();
         $adopter->assignRole('adopter');
 
         $this->actingAs($adopter)
             ->get(route('dashboard'))
+            ->assertRedirect(route('home'));
+
+        $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Pantau perjalanan adopsi')
-            ->assertSee('Cari Sahabat')
-            ->assertSee('Pengajuan Terakhir');
+            ->assertSee('Cari sahabat')
+            ->assertDontSee('dashboard-sidebar');
+    }
+
+    public function test_seller_dashboard_uses_the_seller_sidebar_and_layout(): void
+    {
+        $seller = User::factory()->create();
+        $seller->assignRole('adopter');
+        $seller->assignRole('penjual');
+
+        $this->actingAs($seller)
+            ->get(route('penjual.dashboard'))
+            ->assertOk()
+            ->assertSee('Dashboard Penjual')
+            ->assertSee('Iklan Hewan')
+            ->assertSee('Pengajuan Adopsi');
     }
 
     public function test_admin_sidebar_shows_pending_adoptions_without_the_public_search_link(): void

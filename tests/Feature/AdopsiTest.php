@@ -30,8 +30,34 @@ class AdopsiTest extends TestCase
     {
         $u = User::factory()->create();
         $u->assignRole($role);
+        if ($role === 'adopter') {
+            $u->adopterProfile()->create(self::profilLengkap());
+        }
 
         return $u;
+    }
+
+    public static function profilLengkap(): array
+    {
+        return [
+            'nama_lengkap' => 'Adopter Pengujian',
+            'no_telepon' => '081234567890',
+            'tanggal_lahir' => '1995-05-05',
+            'pekerjaan' => 'Pekerja lepas',
+            'alamat' => 'Jl. Mawar No. 1, Bandung',
+            'provinsi' => 'Jawa Barat',
+            'kabupaten_kota' => 'Bandung',
+            'kecamatan' => 'Coblong',
+            'kode_pos' => '40132',
+            'jenis_tempat_tinggal' => 'rumah_sendiri',
+            'status_kepemilikan' => 'milik_sendiri',
+            'jumlah_anggota_keluarga' => 2,
+            'persetujuan_keluarga' => true,
+            'pengalaman' => 'pernah',
+            'jumlah_hewan_dipelihara' => 0,
+            'alasan_adopsi' => 'Saya ingin memberi rumah yang aman dan penuh kasih.',
+            'kesiapan_kebutuhan' => 'Saya siap memenuhi makanan, kesehatan, dan waktu perawatan.',
+        ];
     }
 
     private function hewan(string $status = 'tersedia'): Hewan
@@ -51,7 +77,10 @@ class AdopsiTest extends TestCase
             'alasan' => 'Saya ingin merawatnya dengan penuh kasih sayang.',
             'tempat_tinggal' => 'rumah_sendiri', 'pengalaman' => 'pernah',
             'no_telepon' => '081234567890', 'setuju' => '1',
-            'setuju_syarat_ketentuan' => '1',
+            'jumlah_anggota_keluarga' => 2, 'persetujuan_keluarga' => '1',
+            'jumlah_hewan_dipelihara' => 0,
+            'kesiapan_kebutuhan' => 'Saya siap memenuhi makanan dan pemeriksaan rutin.',
+            'setuju_syarat' => '1',
         ];
     }
 
@@ -134,10 +163,18 @@ class AdopsiTest extends TestCase
         $this->assertSame(1, Adopsi::where('user_id', $u->id)->count());
     }
 
-    public function test_06_admin_tidak_boleh_mengajukan_adopsi()
+    public function test_admin_dapat_mengajukan_adopsi_dari_katalog()
     {
         $h = $this->hewan();
-        $this->actingAs($this->user('admin'))->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi())->assertForbidden();
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post("/hewan/{$h->id}/adopsi", $this->dataAdopsi())
+            ->assertRedirect(route('adopsi.index'));
+
+        $this->assertDatabaseHas('adopsis', [
+            'user_id' => $admin->id,
+            'hewan_id' => $h->id,
+            'status' => Adopsi::MENUNGGU,
+        ]);
     }
 
     public function test_07_setujui_memulai_proses_seleksi_dan_menolak_pengajuan_lain()

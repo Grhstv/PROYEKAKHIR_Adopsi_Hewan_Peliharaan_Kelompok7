@@ -37,7 +37,7 @@ class HewanController extends Controller
     public function show(Request $request, Hewan $hewan): View
     {
         abort_unless($hewan->moderation_status === 'approved', 404);
-        $hewan->load('kategori');
+        $hewan->load(['kategori', 'fotos']);
 
         $sudahMengajukan = $request->user()
             ? Adopsi::where('user_id', $request->user()->id)

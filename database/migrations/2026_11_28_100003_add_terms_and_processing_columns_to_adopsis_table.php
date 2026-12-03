@@ -10,7 +10,6 @@ return new class extends Migration
     {
         Schema::table('adopsis', function (Blueprint $table) {
             $table->unsignedInteger('terms_version')->nullable()->after('diproses_at');
-            $table->timestamp('terms_accepted_at')->nullable()->after('terms_version');
             $table->boolean('terms_accepted')->default(false)->after('terms_accepted_at');
             $table->longText('terms_snapshot')->nullable()->after('terms_accepted');
             $table->foreignId('diproses_oleh')->nullable()->after('terms_snapshot')
@@ -30,7 +29,7 @@ return new class extends Migration
 
         Schema::table('adopsis', function (Blueprint $table) {
             $table->dropConstrainedForeignId('diproses_oleh');
-            $table->dropColumn(['terms_version', 'terms_accepted_at', 'terms_accepted', 'terms_snapshot']);
+            $table->dropColumn(['terms_version', 'terms_accepted', 'terms_snapshot']);
         });
     }
 };
