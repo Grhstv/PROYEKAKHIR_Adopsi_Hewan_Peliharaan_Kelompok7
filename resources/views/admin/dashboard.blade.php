@@ -1,36 +1,44 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold text-gray-800">Dashboard Staf Shelter</h2>
-    </x-slot>
+@extends('layouts.app')
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+@section('title', 'Dashboard Admin | PetHaven')
+@section('page_title', 'Dashboard Admin')
+@section('page_subtitle', 'Ringkasan pengelolaan adopsi PetHaven.')
+
+@section('content')
+    <div class="mx-auto w-full max-w-7xl space-y-6">
+        <section aria-label="Ringkasan data" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             @foreach ([
-                ['Total hewan', $totalHewan], ['Tersedia', $totalTersedia], ['Teradopsi', $totalTeradopsi],
-                ['Pengajuan menunggu', $totalMenunggu], ['Adopter', $totalAdopter],
-            ] as [$label, $nilai])
-                <div class="rounded-lg bg-white p-5 shadow">
-                    <div class="text-3xl font-bold text-indigo-600">{{ $nilai }}</div>
-                    <div class="text-sm text-gray-500">{{ $label }}</div>
-                </div>
+                ['label' => 'Total Hewan', 'value' => $totalHewan],
+                ['label' => 'Tersedia', 'value' => $totalTersedia],
+                ['label' => 'Teradopsi', 'value' => $totalTeradopsi],
+                ['label' => 'Pengajuan Menunggu', 'value' => $totalMenunggu],
+                ['label' => 'Adopter', 'value' => $totalAdopter],
+            ] as $metric)
+                <article class="rounded-2xl border border-[#e5e8df] bg-white p-5 shadow-sm">
+                    <p class="text-sm font-medium text-[#68766b]">{{ $metric['label'] }}</p>
+                    <p class="mt-3 text-3xl font-bold tracking-tight text-[#365b45]">{{ $metric['value'] }}</p>
+                </article>
             @endforeach
-        </div>
+        </section>
 
-        <div class="mt-8 rounded-lg bg-white p-6 shadow">
-            <div class="flex items-center justify-between">
-                <h3 class="font-semibold text-gray-800">Pengajuan menunggu keputusan</h3>
-                <a href="{{ route('admin.adopsi.index') }}" class="text-sm text-indigo-600 hover:underline">Kelola semua</a>
+        <section class="overflow-hidden rounded-2xl border border-[#e5e8df] bg-white shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e8df] px-5 py-4 sm:px-6">
+                <div>
+                    <h2 class="font-semibold text-[#263a2f]">Pengajuan Menunggu Keputusan</h2>
+                    <p class="mt-1 text-sm text-[#788176]">Pengajuan terbaru yang perlu ditinjau.</p>
+                </div>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('admin.adopsi.index') ? route('admin.adopsi.index') : url('#') }}" class="text-sm font-semibold text-[#365b45] transition hover:text-[#294936]">Kelola semua</a>
             </div>
-            <ul class="mt-4 divide-y text-sm">
-                @forelse ($terbaru as $a)
-                    <li class="flex items-center justify-between py-3">
-                        <span><strong>{{ $a->user->name }}</strong> mengajukan <strong>{{ $a->hewan->nama }}</strong></span>
-                        <span class="text-gray-500">{{ $a->created_at->format('d/m/Y H:i') }}</span>
+            <ul class="divide-y divide-[#e5e8df]">
+                @forelse ($terbaru as $adopsi)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm sm:px-6">
+                        <span class="text-[#68766b]"><strong class="text-[#263a2f]">{{ $adopsi->user->name }}</strong> mengajukan <strong class="text-[#263a2f]">{{ $adopsi->hewan->nama }}</strong></span>
+                        <span class="text-[#788176]">{{ $adopsi->created_at->format('d/m/Y H:i') }}</span>
                     </li>
                 @empty
-                    <li class="py-3 text-gray-500">Tidak ada pengajuan yang menunggu.</li>
+                    <li class="px-5 py-8 text-center text-sm text-[#68766b] sm:px-6">Tidak ada pengajuan yang menunggu.</li>
                 @endforelse
             </ul>
-        </div>
+        </section>
     </div>
-</x-app-layout>
+@endsection
