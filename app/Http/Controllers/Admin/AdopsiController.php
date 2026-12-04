@@ -20,8 +20,6 @@ class AdopsiController extends Controller
         $status = $request->input('status', Adopsi::MENUNGGU);
 
         $adopsis = Adopsi::with(['user', 'hewan.kategori'])
-            ->whereNull('pemilik_id')
-            ->whereHas('hewan', fn ($query) => $query->whereNull('pemilik_id'))
             ->when(in_array($status, [Adopsi::MENUNGGU, Adopsi::DISETUJUI, Adopsi::DITOLAK, Adopsi::DIBATALKAN], true),
                 fn ($q) => $q->where('status', $status))
             ->latest()
@@ -35,18 +33,15 @@ class AdopsiController extends Controller
     {
         $data = $request->validate(['catatan' => ['nullable', 'string', 'max:500']]);
         $adopsi->loadMissing('hewan');
-        abort_unless($adopsi->pemilik_id === null && $adopsi->hewan->pemilik_id === null, 404);
         $ditolakOtomatis = collect();
 
         $galat = DB::transaction(function () use ($request, $adopsi, $data, &$ditolakOtomatis) {
             $a = Adopsi::whereKey($adopsi->id)->lockForUpdate()->firstOrFail();
-            abort_unless($a->pemilik_id === null, 404);
             if ($a->status !== Adopsi::MENUNGGU) {
                 return 'Pengajuan ini sudah diproses.';
             }
 
             $h = Hewan::whereKey($a->hewan_id)->lockForUpdate()->firstOrFail();
-            abort_unless($h->pemilik_id === null, 404);
             if (! in_array($h->status, [Hewan::TERSEDIA, Hewan::DALAM_PROSES_SELEKSI], true)) {
                 return 'Hewan tidak berada dalam proses seleksi.';
             }
@@ -111,7 +106,6 @@ class AdopsiController extends Controller
             'catatan.required' => 'Alasan penolakan wajib diisi.',
         ]);
         $adopsi->loadMissing('hewan');
-        abort_unless($adopsi->pemilik_id === null && $adopsi->hewan->pemilik_id === null, 404);
 
         if ($adopsi->status !== Adopsi::MENUNGGU) {
             return back()->with('error', 'Pengajuan ini sudah diproses.');
@@ -143,7 +137,6 @@ class AdopsiController extends Controller
             'payment_reference' => ['required', 'string', 'max:255'],
         ]);
         $adopsi->loadMissing('hewan');
-        abort_unless($adopsi->pemilik_id === null && $adopsi->hewan->pemilik_id === null, 404);
 
         DB::transaction(function () use ($adopsi, $data) {
             $lockedAdopsi = Adopsi::query()->lockForUpdate()->findOrFail($adopsi->id);

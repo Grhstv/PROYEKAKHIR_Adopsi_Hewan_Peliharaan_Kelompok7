@@ -20,13 +20,6 @@
         if ($currentUser->can('lihat laporan')) {
             $navLinks[] = ['label' => 'Laporan', 'url' => route('petugas.laporan.index'), 'active' => request()->routeIs('petugas.laporan.*')];
         }
-    } elseif ($currentUser->hasRole('penjual')) {
-        $navLinks = [
-            ['label' => 'Dashboard Penjual', 'url' => route('penjual.dashboard'), 'active' => request()->routeIs('penjual.dashboard')],
-            ['label' => 'Iklan Hewan', 'url' => route('penjual.hewan.index'), 'active' => request()->routeIs('penjual.hewan.*')],
-            ['label' => 'Pengajuan Adopsi', 'url' => route('pemilik.pengajuan.index'), 'active' => request()->routeIs('pemilik.pengajuan.*')],
-            ['label' => 'Cari sahabat', 'url' => route('hewan.index'), 'active' => request()->routeIs('hewan.*')],
-        ];
     } else {
         $navLinks = [
             ['label' => 'Beranda', 'url' => route('home'), 'active' => request()->routeIs('home')],
@@ -39,7 +32,7 @@
         $navLinks[] = ['label' => 'Syarat & Ketentuan', 'url' => route('syarat-ketentuan.show'), 'active' => request()->routeIs('syarat-ketentuan.*')];
     }
 
-    $profileUrl = $currentUser && $currentUser->hasAnyRole(['admin', 'petugas'])
+    $profileUrl = $currentUser && $currentUser->hasAnyRole(['admin', 'petugas', 'rescuer'])
         ? route('profile.edit')
         : ($currentUser ? route('adopter.profile.show') : route('login'));
     $dashboardUrl = !$currentUser
@@ -48,9 +41,9 @@
             ? route('admin.dashboard')
             : ($currentUser->hasRole('petugas')
                 ? route('petugas.dashboard')
-                : ($currentUser->hasRole('penjual') ? route('penjual.dashboard') : route('home'))));
+                : route('home')));
     $userRoleName = $currentUser
-        ? (collect(['admin', 'petugas', 'penjual'])->first(fn (string $role): bool => $currentUser->hasRole($role)) ?? $currentUser->getRoleNames()->first())
+        ? (collect(['admin', 'petugas', 'rescuer', 'adopter'])->first(fn (string $role): bool => $currentUser->hasRole($role)) ?? $currentUser->getRoleNames()->first())
         : null;
     $userRoleLabel = $userRoleName ? \Illuminate\Support\Str::headline($userRoleName) : null;
 @endphp

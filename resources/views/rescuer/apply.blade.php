@@ -39,6 +39,11 @@
                     @error('animal_location_address')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                 </div>
                 <div>
+                    <label for="application_reason" class="text-sm font-semibold text-[#405447]">Alasan mendaftar sebagai Rescuer</label>
+                    <textarea id="application_reason" name="application_reason" rows="4" maxlength="2000" required class="mt-2 w-full rounded-xl border-[#dfe5dc]">{{ old('application_reason') }}</textarea>
+                    @error('application_reason')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                </div>
+                <div>
                     <label for="facility_media" class="text-sm font-semibold text-[#405447]">Foto/video kandang atau tempat perawatan (maks. 20 MB)</label>
                     <input id="facility_media" name="facility_media" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" required class="mt-2 block w-full rounded-xl border border-[#dfe5dc] p-3 text-sm">
                     @error('facility_media')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror

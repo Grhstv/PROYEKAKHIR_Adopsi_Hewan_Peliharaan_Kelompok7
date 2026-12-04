@@ -30,10 +30,6 @@ class HewanRequest extends FormRequest
             'status' => ['nullable', Rule::in([Hewan::TERSEDIA, Hewan::TERADOPSI])],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'foto_url' => ['nullable', 'url:http,https', 'max:500'],
-            'tipe_iklan' => ['nullable', Rule::in([Hewan::GRATIS, Hewan::BERBAYAR])],
-            'harga' => ['required_if:tipe_iklan,'.Hewan::BERBAYAR, 'nullable', 'integer', 'min:0'],
-            'lokasi' => ['nullable', 'string', 'max:150'],
-            'kontak_wa' => ['nullable', 'regex:/^[0-9+\-\s]{8,20}$/'],
         ];
     }
 
@@ -49,8 +45,6 @@ class HewanRequest extends FormRequest
             'image' => ':attribute harus berupa gambar.',
             'mimes' => ':attribute harus berformat jpg, jpeg, png, atau webp.',
             'url' => ':attribute harus berupa URL http/https yang valid.',
-            'required_if' => ':attribute wajib diisi untuk iklan berbayar.',
-            'regex' => ':attribute harus 8-20 karakter berisi angka, spasi, + atau -.',
         ];
     }
 
@@ -68,10 +62,6 @@ class HewanRequest extends FormRequest
             'status' => 'Status',
             'foto' => 'Foto',
             'foto_url' => 'URL foto',
-            'tipe_iklan' => 'Tipe iklan',
-            'harga' => 'Harga',
-            'lokasi' => 'Lokasi',
-            'kontak_wa' => 'Nomor WhatsApp',
         ];
     }
 

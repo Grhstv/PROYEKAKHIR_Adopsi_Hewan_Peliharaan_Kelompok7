@@ -30,6 +30,7 @@ class RescuerVerificationController extends Controller
             'ktp_photo' => ['required', 'image', 'max:5120'],
             'selfie_ktp' => ['required', 'image', 'max:5120'],
             'animal_location_address' => ['required', 'string', 'max:2000'],
+            'application_reason' => ['required', 'string', 'max:2000'],
             'facility_media' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,mp4,mov,webm', 'max:20480'],
             'whatsapp' => ['required', 'regex:/^[0-9+\-\s]{8,25}$/'],
             'accepted_nonprofit_terms' => ['accepted'],
@@ -39,6 +40,7 @@ class RescuerVerificationController extends Controller
         $application->fill([
             'account_type' => $data['account_type'],
             'animal_location_address' => $data['animal_location_address'],
+            'application_reason' => $data['application_reason'],
             'whatsapp' => $data['whatsapp'],
             'accepted_nonprofit_terms' => true,
             'terms_accepted_at' => now(),

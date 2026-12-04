@@ -46,7 +46,7 @@ class AmbassadorController extends Controller
         $profile = $request->user()->ambassadorProfile;
         abort_unless($profile, 404);
 
-        $hewans = Hewan::query()->where('status', Hewan::TERSEDIA)->latest()->limit(6)->get();
+        $hewans = Hewan::query()->inAdoptionCatalog()->where('status', Hewan::TERSEDIA)->latest()->limit(6)->get();
 
         return view('ambassador.show', compact('profile', 'hewans'));
     }

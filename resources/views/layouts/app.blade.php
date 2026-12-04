@@ -1,18 +1,31 @@
 @php
     $authenticatedUser = auth()->user();
     $isDashboardLayout = $authenticatedUser
-        && $authenticatedUser->hasAnyRole(['admin', 'petugas', 'penjual'])
-        && request()->routeIs('dashboard', 'admin.*', 'petugas.*', 'penjual.*', 'pemilik.pengajuan.*', 'profile.*', 'adopter.profile.*', 'adopsi.*');
+        && $authenticatedUser->hasAnyRole(['admin', 'petugas', 'adopter', 'rescuer'])
+        && request()->routeIs(
+            'dashboard',
+            'admin.*',
+            'petugas.*',
+            'profile.*',
+            'adopter.profile.*',
+            'adopsi.*',
+            'favorites.*',
+            'chat.*',
+            'hewan.*',
+            'penitipan.*',
+            'rescuer.*',
+            'ambassador.*',
+            'laporan.customer'
+        );
 
     if ($isDashboardLayout) {
-        $roleName = collect(['admin', 'petugas', 'penjual'])
+        $roleName = collect(['admin', 'petugas', 'rescuer', 'adopter'])
             ->first(fn (string $role): bool => $authenticatedUser->hasRole($role))
             ?? $authenticatedUser->getRoleNames()->first();
         $roleLabels = [
             'admin' => 'Administrator',
             'petugas' => 'Petugas',
             'adopter' => 'Adopter',
-            'penjual' => 'Penjual',
             'rescuer' => 'Rescuer',
             'pet_ambassador' => 'Pet Ambassador',
         ];
@@ -38,10 +51,16 @@
     </head>
     <body class="font-sans antialiased text-[#263a2f]">
         @if ($isDashboardLayout)
-            <div x-data="{ sidebarOpen: false }" class="min-h-screen bg-[#f7f6f1]">
+            <div
+                x-data="{ sidebarOpen: false }"
+                x-init="$watch('sidebarOpen', open => document.body.classList.toggle('overflow-hidden', open && window.innerWidth < 768))"
+                @resize.window="document.body.classList.toggle('overflow-hidden', sidebarOpen && window.innerWidth < 768)"
+                @keydown.escape.window="sidebarOpen = false"
+                class="min-h-screen bg-[#f7f6f1]"
+            >
                 @include('layouts.partials.sidebar', ['userRoleLabel' => $userRoleLabel, 'userInitial' => $userInitial])
 
-                <div class="min-h-screen lg:ml-64">
+                <div class="min-h-screen md:ml-56 lg:ml-64">
                     @include('layouts.partials.navbar', [
                         'userRoleLabel' => $userRoleLabel,
                         'userInitial' => $userInitial,

@@ -11,7 +11,6 @@ use App\Models\Hewan;
 use App\Models\HewanMutation;
 use App\Models\Message;
 use App\Models\TermsAndCondition;
-use App\Models\User;
 use App\Notifications\PengajuanBaruNotification;
 use App\Services\Notifikasi;
 use Illuminate\Contracts\View\View;
@@ -25,6 +24,9 @@ class AdopsiController extends Controller
 {
     public function create(Request $request, Hewan $hewan): View|RedirectResponse
     {
+        abort_unless($hewan->isInAdoptionCatalog(), 404);
+        abort_if($hewan->pemilik_id === $request->user()->id, 403);
+
         if ($hewan->status !== Hewan::TERSEDIA) {
             return redirect()->route('hewan.show', $hewan)->with('error', 'Hewan ini sudah tidak tersedia untuk diadopsi.');
         }
@@ -54,6 +56,9 @@ class AdopsiController extends Controller
 
     public function store(AdopsiRequest $request, Hewan $hewan): RedirectResponse
     {
+        abort_unless($hewan->isInAdoptionCatalog(), 404);
+        abort_if($hewan->pemilik_id === $request->user()->id, 403);
+
         if ($redirect = $this->profilBelumLengkap($request, $hewan)) {
             return $redirect;
         }
@@ -70,6 +75,7 @@ class AdopsiController extends Controller
 
         $hasil = DB::transaction(function () use ($user, $profile, $hewan, $data, $referralCode, $terms) {
             $h = Hewan::whereKey($hewan->id)->lockForUpdate()->firstOrFail();
+            abort_unless($h->isInAdoptionCatalog(), 404);
 
             if ($h->status !== Hewan::TERSEDIA) {
                 return 'Hewan ini sudah tidak tersedia untuk diadopsi.';
@@ -128,11 +134,13 @@ class AdopsiController extends Controller
             return back()->withInput()->with('error', $hasil);
         }
 
-        $hasil->load(['user', 'hewan']);
-        $penerima = $hasil->pemilik_id
-            ? User::findOrFail($hasil->pemilik_id)
-            : Notifikasi::staf();
-        Notifikasi::kirim($penerima, new PengajuanBaruNotification($hasil));
+        $hasil->load(['user', 'hewan', 'pemilik']);
+        $penerima = Notifikasi::staf();
+        if ($hasil->pemilik) {
+            $penerima->push($hasil->pemilik);
+        }
+
+        Notifikasi::kirim($penerima->unique('id'), new PengajuanBaruNotification($hasil));
 
         return redirect()->route('adopsi.index')->with('success', 'Pengajuan adopsi terkirim. Tunggu tinjauan Rescuer/Shelter.');
     }

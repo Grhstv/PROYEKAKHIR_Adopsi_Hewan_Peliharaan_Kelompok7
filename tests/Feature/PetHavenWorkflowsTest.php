@@ -12,6 +12,8 @@ use App\Models\RescuerApplication;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PetHavenWorkflowsTest extends TestCase
@@ -177,6 +179,7 @@ class PetHavenWorkflowsTest extends TestCase
             'ktp_photo_path' => 'private/ktp.jpg',
             'selfie_ktp_path' => 'private/selfie.jpg',
             'animal_location_address' => 'Jalan Sejahtera 1',
+            'application_reason' => 'Saya ingin membantu hewan terlantar.',
             'facility_media_path' => 'private/facility.mp4',
             'whatsapp' => '081234567890',
             'accepted_nonprofit_terms' => true,
@@ -191,11 +194,165 @@ class PetHavenWorkflowsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($rescuer->fresh()->hasRole('rescuer'));
+        $this->assertTrue($rescuer->fresh()->hasRole('adopter'));
         $rescuer->refresh();
+        $this->assertSame('rescuer.pets.index', $rescuer->landingRouteName());
         $this->actingAs($rescuer)->get(route('rescuer.pets.index'))->assertOk();
     }
 
-    public function test_chat_is_private_and_warns_about_off_platform_transfers(): void
+    public function test_adopter_application_is_reviewed_without_creating_a_new_account(): void
+    {
+        Storage::fake('local');
+        $adopter = $this->user('adopter');
+        $applicationData = [
+            'account_type' => 'rescuer',
+            'ktp_photo' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_ktp' => UploadedFile::fake()->image('selfie.jpg'),
+            'animal_location_address' => 'Jalan Sejahtera 1',
+            'application_reason' => 'Saya ingin membantu hewan terlantar di sekitar rumah.',
+            'facility_media' => UploadedFile::fake()->image('facility.jpg'),
+            'whatsapp' => '081234567890',
+            'accepted_nonprofit_terms' => '1',
+        ];
+        $userCount = User::count();
+
+        $incompleteApplicationData = $applicationData;
+        unset($incompleteApplicationData['application_reason']);
+        $this->actingAs($adopter)
+            ->post(route('rescuer.store'), $incompleteApplicationData)
+            ->assertSessionHasErrors('application_reason');
+        $this->assertDatabaseCount('rescuer_applications', 0);
+
+        $this->actingAs($adopter)
+            ->post(route('rescuer.store'), $applicationData)
+            ->assertRedirect(route('rescuer.apply'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($userCount, User::count());
+        $this->assertDatabaseHas('rescuer_applications', [
+            'user_id' => $adopter->id,
+            'application_reason' => $applicationData['application_reason'],
+            'status' => RescuerApplication::PENDING,
+        ]);
+        $application = RescuerApplication::firstOrFail();
+        $admin = $this->user('admin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rescuers.index'))
+            ->assertOk()
+            ->assertSee($adopter->name)
+            ->assertSee($adopter->email)
+            ->assertSee($applicationData['application_reason'])
+            ->assertSee('Detail Pendaftaran')
+            ->assertSee('Setujui Pendaftaran')
+            ->assertSee('Tolak');
+
+        $this->post(route('admin.rescuers.review', $application), [
+            'decision' => RescuerApplication::REJECTED,
+            'rejection_reason' => 'Dokumen perlu dilengkapi.',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(RescuerApplication::REJECTED, $application->fresh()->status);
+        $this->assertFalse($adopter->fresh()->hasRole('rescuer'));
+        $this->actingAs($adopter->fresh())
+            ->get(route('rescuer.pets.index'))
+            ->assertForbidden();
+        $this->actingAs($adopter->fresh())
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewIs('dashboard');
+
+        $applicationData['application_reason'] = 'Saya sudah melengkapi persyaratan dan ingin mengajukan kembali.';
+        $applicationData['ktp_photo'] = UploadedFile::fake()->image('ktp-baru.jpg');
+        $applicationData['selfie_ktp'] = UploadedFile::fake()->image('selfie-baru.jpg');
+        $applicationData['facility_media'] = UploadedFile::fake()->image('facility-baru.jpg');
+
+        $this->actingAs($adopter->fresh())
+            ->post(route('rescuer.store'), $applicationData)
+            ->assertRedirect(route('rescuer.apply'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('rescuer_applications', 1);
+        $this->assertDatabaseHas('rescuer_applications', [
+            'id' => $application->id,
+            'user_id' => $adopter->id,
+            'application_reason' => $applicationData['application_reason'],
+            'status' => RescuerApplication::PENDING,
+        ]);
+    }
+
+    public function test_rescuer_pets_need_admin_moderation_before_public_adoption(): void
+    {
+        $rescuer = $this->user('adopter');
+        $rescuer->assignRole('rescuer');
+        RescuerApplication::create([
+            'user_id' => $rescuer->id,
+            'account_type' => 'rescuer',
+            'ktp_photo_path' => 'private/ktp.jpg',
+            'selfie_ktp_path' => 'private/selfie.jpg',
+            'animal_location_address' => 'Jalan Sejahtera 1',
+            'application_reason' => 'Membantu hewan terlantar.',
+            'facility_media_path' => 'private/facility.mp4',
+            'whatsapp' => '081234567890',
+            'accepted_nonprofit_terms' => true,
+            'status' => RescuerApplication::APPROVED,
+        ]);
+        $kategori = Kategori::firstOrCreate(['slug' => 'anjing'], ['nama' => 'Anjing']);
+        $petData = [
+            'kategori_id' => $kategori->id,
+            'nama' => 'Luna Menunggu',
+            'jenis_kelamin' => 'betina',
+            'umur_bulan' => 18,
+            'deskripsi' => 'Anjing ramah yang mencari keluarga.',
+            'kesehatan' => 'Sehat dan sudah diperiksa dokter.',
+            'karakter' => 'Ramah',
+            'adoption_fee' => 0,
+            'not_protected' => '1',
+        ];
+
+        $this->actingAs($rescuer)
+            ->post(route('rescuer.pets.store'), $petData)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $pendingPet = Hewan::where('rescuer_id', $rescuer->id)->firstOrFail();
+        $this->assertSame('pending_review', $pendingPet->moderation_status);
+        $this->get(route('hewan.index'))->assertDontSee('Luna Menunggu');
+
+        $admin = $this->user('admin');
+        $this->actingAs($admin)
+            ->get(route('admin.hewan.index', ['moderasi' => 'pending_review']))
+            ->assertOk()
+            ->assertSee('Luna Menunggu')
+            ->assertSee($rescuer->name)
+            ->assertDontSee('+ Tambah Hewan');
+
+        $this->post(route('admin.hewan.moderate', $pendingPet), ['decision' => 'approved'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('approved', $pendingPet->fresh()->moderation_status);
+        $this->get(route('hewan.index'))->assertSee('Luna Menunggu');
+        $this->get(route('hewan.show', $pendingPet))->assertOk();
+
+        $petData['nama'] = 'Milo Ditolak';
+        $this->actingAs($rescuer->fresh())
+            ->post(route('rescuer.pets.store'), $petData)
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $rejectedPet = Hewan::where('nama', 'Milo Ditolak')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->post(route('admin.hewan.moderate', $rejectedPet), [
+                'decision' => 'rejected',
+                'moderation_reason' => 'Informasi kesehatan belum lengkap.',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('rejected', $rejectedPet->fresh()->moderation_status);
+        $this->get(route('hewan.index'))->assertDontSee('Milo Ditolak');
+        $this->get(route('hewan.show', $rejectedPet))->assertNotFound();
+    }
+
+    public function test_rescuer_can_contact_adopter_privately_and_chat_warns_about_off_platform_transfers(): void
     {
         $rescuer = $this->user('adopter');
         $rescuer->assignRole('rescuer');
@@ -213,16 +370,28 @@ class PetHavenWorkflowsTest extends TestCase
         $hewan = $this->hewan($rescuer->id);
         $adopter = $this->user('adopter');
 
-        $this->actingAs($adopter)->post(route('chat.start', $hewan))->assertRedirect();
+        $this->actingAs($adopter)
+            ->post(route('adopsi.store', $hewan), $this->adoptionData())
+            ->assertRedirect(route('adopsi.index'));
+
+        $adopsi = Adopsi::firstOrFail();
         $conversation = Conversation::firstOrFail();
-        $this->assertDatabaseHas('messages', ['conversation_id' => $conversation->id, 'type' => Message::PET_CARD]);
+        $this->assertDatabaseHas('messages', ['conversation_id' => $conversation->id, 'type' => Message::ADOPTION_CARD]);
+
+        $this->actingAs($rescuer)
+            ->post(route('rescuer.adoptions.chat', $adopsi))
+            ->assertRedirect(route('chat.show', $conversation));
+
         $this->get(route('chat.show', $conversation))->assertOk()->assertSee('Aman di PetHaven');
 
         $this->post(route('chat.store', $conversation), ['body' => 'Silakan transfer ke rekening 123456789012'])
             ->assertRedirect();
         $this->assertDatabaseHas('messages', ['conversation_id' => $conversation->id, 'type' => Message::SECURITY]);
 
-        $otherUser = $this->user('adopter');
-        $this->actingAs($otherUser)->get(route('chat.show', $conversation))->assertForbidden();
+        $this->actingAs($adopter)->get(route('chat.index'))->assertForbidden();
+        $this->get(route('chat.show', $conversation))->assertForbidden();
+        $this->post(route('chat.store', $conversation), ['body' => 'Tolong hubungi saya.'])->assertForbidden();
+        $this->post(route('chat.support'))->assertForbidden();
+        $this->get(route('chat.attachment', $conversation->messages()->firstOrFail()))->assertForbidden();
     }
 }

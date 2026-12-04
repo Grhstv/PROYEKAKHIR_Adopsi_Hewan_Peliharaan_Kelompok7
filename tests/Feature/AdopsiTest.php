@@ -6,10 +6,12 @@ use App\Models\Adopsi;
 use App\Models\Hewan;
 use App\Models\Kategori;
 use App\Models\User;
+use App\Notifications\PengajuanBaruNotification;
 use Database\Seeders\HewanSeeder;
 use Database\Seeders\KategoriSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
@@ -104,14 +106,39 @@ class AdopsiTest extends TestCase
             ->assertSee('Belum vaksin');
     }
 
-    public function test_admin_dapat_melihat_template_deskripsi_iklan()
+    public function test_admin_can_use_the_adoption_profile_description_template()
     {
         $this->actingAs($this->user('admin'))
             ->get(route('admin.hewan.create'))
             ->assertOk()
-            ->assertSee('Gunakan format iklan')
+            ->assertSee('Gunakan format profil')
             ->assertSee('Keterangan jika tanpa sertifikat')
-            ->assertSee('Metode Serah Terima');
+            ->assertSee('Metode serah terima');
+    }
+
+    public function test_owner_submitted_animal_applications_are_notified_and_processed_by_staff(): void
+    {
+        Notification::fake();
+        $owner = $this->user('adopter');
+        $adopter = $this->user('adopter');
+        $petugas = $this->user('petugas');
+        $hewan = $this->hewan();
+        $hewan->update(['pemilik_id' => $owner->id]);
+
+        $this->actingAs($adopter)
+            ->post(route('adopsi.store', $hewan), $this->dataAdopsi())
+            ->assertRedirect(route('adopsi.index'));
+
+        $adopsi = Adopsi::firstOrFail();
+        $this->assertSame($owner->id, $adopsi->pemilik_id);
+        Notification::assertSentTo($owner, PengajuanBaruNotification::class);
+        Notification::assertSentTo($petugas, PengajuanBaruNotification::class);
+
+        $this->actingAs($petugas)
+            ->post(route('admin.adopsi.setujui', $adopsi))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(Adopsi::DISETUJUI, $adopsi->fresh()->status);
     }
 
     public function test_data_contoh_menyediakan_lebih_banyak_hewan_dengan_foto()

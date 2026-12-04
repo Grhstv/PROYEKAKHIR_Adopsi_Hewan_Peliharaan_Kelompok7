@@ -44,20 +44,20 @@
         <x-input-error :messages="$errors->get('kesehatan')" class="mt-2" />
     </div>
     <div class="sm:col-span-2">
-        <x-input-label for="deskripsi" value="Deskripsi iklan (minimal 20 karakter)" />
+        <x-input-label for="deskripsi" value="Deskripsi hewan (minimal 20 karakter)" />
         <div class="mt-2 rounded-2xl border border-[#e3e9df] bg-[#f7f8f4] p-4 sm:p-5" x-data>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p id="deskripsi-help" class="max-w-2xl text-sm leading-6 text-[#68766b]">Gunakan format agar calon adopter mendapat informasi lengkap tentang kesehatan, dokumen, perawatan, lokasi, dan metode serah terima.</p>
+                <p id="deskripsi-help" class="max-w-2xl text-sm leading-6 text-[#68766b]">Gunakan format agar calon adopter mendapat informasi lengkap tentang kesehatan, dokumen, perawatan, dan kebutuhan adopsi.</p>
                 <button type="button"
-                        @click="$refs.deskripsi.value = document.getElementById('template-deskripsi-iklan').content.textContent.trim(); $refs.deskripsi.dispatchEvent(new Event('input', { bubbles: true })); $refs.deskripsi.focus()"
+                        @click="$refs.deskripsi.value = document.getElementById('template-deskripsi-hewan').content.textContent.trim(); $refs.deskripsi.dispatchEvent(new Event('input', { bubbles: true })); $refs.deskripsi.focus()"
                         class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-[#cbd8c8] bg-white px-4 py-2.5 text-sm font-semibold text-[#365b45] transition hover:border-[#93ad91] hover:bg-[#eff4ed] focus:outline-none focus:ring-2 focus:ring-[#78977a]">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7"/><path d="M4 8v12a1 1 0 0 0 1 1h11M10 9h7M10 13h7M10 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                    Gunakan format iklan
+                    Gunakan format profil
                 </button>
             </div>
-            <template id="template-deskripsi-iklan">
-[Judul Iklan]
-Contoh: Kucing British Shorthair Jantan - Sehat, Lincah, Siap Adopsi
+            <template id="template-deskripsi-hewan">
+[Profil Hewan]
+Contoh: Kucing British Shorthair Jantan - Sehat, Lincah, Siap Diadopsi
 
 IDENTITAS HEWAN
 Jenis / Ras: [Jenis dan ras. Jika mix breed, tuliskan ras induk jantan dan betina]
@@ -74,14 +74,12 @@ Status Kesehatan: [Kondisi terkini, nafsu makan, aktivitas, kutu atau jamur]
 Riwayat Vaksin / Obat Cacing: [Sebutkan yang sudah diberikan]
 Pakan Harian: [Jenis dan merek pakan]
 
-LOKASI & SERAH TERIMA
-Status Kepemilikan: [Pemilik langsung / Keterangan lain]
-Lokasi: [Kecamatan, Kota / Kabupaten]
-Metode Serah Terima: [COD / Pantau langsung / Antar langsung di area ...]
+KEBUTUHAN ADOPSI & SERAH TERIMA
+Kebutuhan khusus: [Syarat khusus bagi calon adopter]
+Metode serah terima: [Kesepakatan setelah proses adopsi disetujui]
 
 CATATAN TAMBAHAN
-[Sifat hewan dan syarat khusus bagi calon adopter]
-Kontak: [Jangan tulis nomor pribadi di deskripsi publik; gunakan jalur kontak resmi PetHaven]
+[Sifat hewan dan informasi lain yang membantu proses adopsi]
             </template>
             <textarea id="deskripsi" name="deskripsi" rows="12" maxlength="2000" aria-describedby="deskripsi-help" x-ref="deskripsi" class="mt-4 block w-full rounded-xl border-[#e3e7df] bg-white text-sm leading-6 shadow-sm focus:border-[#78977a] focus:ring-[#78977a]" required>{{ old('deskripsi', $hewan->deskripsi) }}</textarea>
         </div>

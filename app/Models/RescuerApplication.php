@@ -15,7 +15,7 @@ class RescuerApplication extends Model
 
     protected $fillable = [
         'user_id', 'account_type', 'ktp_photo_path', 'selfie_ktp_path',
-        'animal_location_address', 'facility_media_path', 'whatsapp',
+        'animal_location_address', 'application_reason', 'facility_media_path', 'whatsapp',
         'accepted_nonprofit_terms', 'terms_accepted_at', 'status',
         'rejection_reason', 'reviewed_by', 'reviewed_at',
     ];
