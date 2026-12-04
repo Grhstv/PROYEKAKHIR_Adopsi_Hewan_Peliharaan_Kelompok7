@@ -14,7 +14,7 @@ class UserSeeder extends Seeder
         $password = Hash::make(env('SEED_PASSWORD', 'password123'));
 
         $admin = User::firstOrCreate(
-            ['email' => 'admin@adopsihewan.com'],
+            ['email' => 'sleyerr1@gmail.com'],
             ['name' => 'Admin Shelter', 'password' => $password]
         );
         $admin->syncRoles('admin');
