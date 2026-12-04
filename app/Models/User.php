@@ -43,11 +43,6 @@ class User extends Authenticatable
         return $this->hasMany(Hewan::class, 'pemilik_id');
     }
 
-    public function pengajuanPenjuals(): HasMany
-    {
-        return $this->hasMany(PengajuanPenjual::class);
-    }
-
     public function penitipans(): HasMany
     {
         return $this->hasMany(PenitipanHewan::class);
@@ -93,10 +88,10 @@ class User extends Authenticatable
             return 'petugas.dashboard';
         }
 
-        if ($this->hasRole('penjual')) {
-            return 'penjual.dashboard';
+        if ($this->hasRole('rescuer') && $this->rescuerApplication?->status === RescuerApplication::APPROVED) {
+            return 'rescuer.pets.index';
         }
 
-        return 'home';
+        return $this->can('mengajukan adopsi') ? 'dashboard' : 'home';
     }
 }

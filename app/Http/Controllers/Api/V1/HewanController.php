@@ -13,6 +13,7 @@ class HewanController extends Controller
     public function index(Request $request)
     {
         $data = Hewan::with('kategori')
+            ->inAdoptionCatalog()
             ->where('moderation_status', 'approved')
             ->cari($request->input('cari'))
             ->when($request->filled('kategori'), fn ($q) => $q->where('kategori_id', $request->integer('kategori')))
@@ -27,6 +28,7 @@ class HewanController extends Controller
 
     public function show(Hewan $hewan)
     {
+        abort_unless($hewan->isInAdoptionCatalog(), 404);
         abort_unless($hewan->moderation_status === 'approved', 404);
 
         return new HewanResource($hewan->load('kategori'));

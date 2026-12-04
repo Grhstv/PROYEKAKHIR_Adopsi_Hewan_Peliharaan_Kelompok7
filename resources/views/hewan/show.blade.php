@@ -1,8 +1,4 @@
 <x-app-layout>
-    @php
-        $marketplaceListing = $hewan->pemilik_id !== null;
-    @endphp
-
     <main class="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
         <a href="{{ route('hewan.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-[#718074] transition hover:text-[#365b45]">
             <span aria-hidden="true">←</span> Kembali ke katalog
@@ -40,23 +36,7 @@
                     <div class="rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Warna</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->warna ?? 'Belum diketahui' }}</dd></div>
                     <div class="rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Vaksinasi</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->sudah_vaksin ? 'Sudah vaksin' : 'Belum vaksin' }}</dd></div>
                     <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Kesehatan</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->kesehatan ?? 'Informasi belum tersedia' }}</dd></div>
-                    @if ($marketplaceListing)
-                        <div class="rounded-xl bg-[#f7f8f4] p-4">
-                            <dt class="text-xs font-medium text-[#899389]">Harga</dt>
-                            <dd class="mt-1 text-sm font-semibold text-[#3d5143]">
-                                {{ $hewan->tipe_iklan === \App\Models\Hewan::BERBAYAR ? 'Rp '.number_format($hewan->harga, 0, ',', '.') : 'Gratis' }}
-                            </dd>
-                        </div>
-                        <div class="rounded-xl bg-[#f7f8f4] p-4">
-                            <dt class="text-xs font-medium text-[#899389]">Lokasi</dt>
-                            <dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->lokasi ?? 'Belum dicantumkan' }}</dd>
-                        </div>
-                        @if ($hewan->tipe_iklan === \App\Models\Hewan::BERBAYAR)
-                            <p class="col-span-2 rounded-xl bg-[#fcf8ed] p-4 text-sm leading-6 text-[#806b3e]">PetHaven tidak memproses pembayaran. Rincian transaksi dibicarakan langsung dengan pemilik setelah pengajuan ditinjau.</p>
-                        @endif
-                    @else
-                        <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Biaya pengganti perawatan</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}</dd></div>
-                    @endif
+                    <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Biaya pengganti perawatan</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}</dd></div>
                     @if($hewan->karakter)
                         <div class="col-span-2 rounded-xl bg-[#f7f8f4] p-4"><dt class="text-xs font-medium text-[#899389]">Karakter</dt><dd class="mt-1 text-sm font-semibold text-[#3d5143]">{{ $hewan->karakter }}</dd></div>
                     @endif
@@ -76,8 +56,8 @@
                         <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Kabar baik, {{ $hewan->nama }} sudah menemukan rumah baru. Terima kasih sudah ikut peduli.</p>
                     @elseif ($hewan->status === \App\Models\Hewan::DALAM_PROSES_SELEKSI)
                         <p class="rounded-xl bg-[#fcf8ed] p-4 text-sm leading-6 text-[#806b3e]">{{ $hewan->nama }} sedang menjalani proses seleksi adopsi.</p>
-                    @elseif ($marketplaceListing && auth()->id() === $hewan->pemilik_id)
-                        <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Ini adalah iklan hewan milikmu.</p>
+                    @elseif (auth()->check() && $hewan->pemilik_id !== null && auth()->id() === $hewan->pemilik_id)
+                        <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Ini adalah hewan yang kamu titipkan.</p>
                     @elseif (! auth()->check())
                         <a href="{{ route('login') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#365b45] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2 sm:w-auto">
                             Masuk untuk mengajukan adopsi <span aria-hidden="true">→</span>
@@ -88,7 +68,7 @@
                                 <p class="rounded-xl border border-[#f1dfb6] bg-[#fcf8ed] p-4 text-sm leading-6 text-[#806b3e]">Pengajuanmu untuk {{ $hewan->nama }} sedang menunggu keputusan.</p>
                             @else
                                 <a href="{{ route('adopsi.create', $hewan) }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#365b45] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2 sm:w-auto">
-                                    {{ $marketplaceListing ? 'Ajukan adopsi/beli' : 'Ajukan adopsi' }} <span aria-hidden="true">→</span>
+                                    Ajukan adopsi <span aria-hidden="true">→</span>
                                 </a>
                             @endif
                         @endcan
@@ -100,14 +80,6 @@
                                 <button class="rounded-xl border border-[#dfe5dc] px-4 py-2.5 text-sm font-semibold text-[#365b45]">{{ $isFavorite ? '♥ Tersimpan di favorit' : '♡ Simpan ke favorit' }}</button>
                             </form>
                         @endcan
-                        @if ($hewan->rescuer_id && $hewan->status !== \App\Models\Hewan::TERADOPSI)
-                            @can('mengajukan adopsi')
-                                <form method="POST" action="{{ route('chat.start', $hewan) }}" class="mt-3 inline-block">
-                                    @csrf
-                                    <button class="rounded-xl border border-[#dfe5dc] px-4 py-2.5 text-sm font-semibold text-[#365b45]">Chat Rescuer</button>
-                                </form>
-                            @endcan
-                        @endif
                     @endauth
                     <p class="mt-3 text-xs leading-5 text-[#8b9388]">Pastikan kamu siap memenuhi kebutuhan perawatan dan komitmen jangka panjangnya.</p>
                 </div>

@@ -21,23 +21,27 @@ class EvaluasiController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('evaluasi.index', ['evaluasis' => $evaluasis, 'status' => $status]);
+        return view('evaluasi.index', [
+            'evaluasis' => $evaluasis,
+            'status' => $status,
+            'rp' => $request->routeIs('admin.*') ? 'admin' : 'petugas',
+        ]);
     }
 
     public function update(Request $request, AdopsiEvaluasi $evaluasi)
     {
         $data = $request->validate([
-            'status'          => ['required', Rule::in(array_keys(AdopsiEvaluasi::STATUS))],
+            'status' => ['required', Rule::in(array_keys(AdopsiEvaluasi::STATUS))],
             'catatan_petugas' => ['nullable', 'string', 'max:1000'],
-            'jadwal_at'       => ['nullable', 'date'],
+            'jadwal_at' => ['nullable', 'date'],
         ]);
 
         $evaluasi->update([
-            'status'          => $data['status'],
+            'status' => $data['status'],
             'catatan_petugas' => $data['catatan_petugas'] ?? null,
-            'jadwal_at'       => $data['jadwal_at'] ?? $evaluasi->jadwal_at,
-            'petugas_id'      => $request->user()->id,
-            'dievaluasi_at'   => $data['status'] === AdopsiEvaluasi::SELESAI ? now() : $evaluasi->dievaluasi_at,
+            'jadwal_at' => $data['jadwal_at'] ?? $evaluasi->jadwal_at,
+            'petugas_id' => $request->user()->id,
+            'dievaluasi_at' => $data['status'] === AdopsiEvaluasi::SELESAI ? now() : $evaluasi->dievaluasi_at,
         ]);
 
         $evaluasi->load('adopsi.hewan');

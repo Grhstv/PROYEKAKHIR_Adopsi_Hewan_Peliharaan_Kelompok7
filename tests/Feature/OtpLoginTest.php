@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\SendOtpMail;
 use App\Models\OtpVerification;
+use App\Models\RescuerApplication;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,11 +52,72 @@ class OtpLoginTest extends TestCase
 
     public function test_otp_benar_masuk_ke_dashboard_sesuai_role(): void
     {
-        foreach (['admin' => 'admin.dashboard', 'petugas' => 'petugas.dashboard'] as $role => $tujuan) {
-            $this->loginLangkahSatu($role);
-            $this->post('/verify-otp', ['otp' => $this->kode])->assertRedirect(route('dashboard', absolute: false));
-            $this->assertAuthenticated();
-            $this->get('/dashboard')->assertRedirect(route($tujuan));
+        foreach ([
+            'admin' => 'admin.dashboard',
+            'petugas' => 'petugas.dashboard',
+            'adopter' => 'dashboard',
+        ] as $role => $tujuan) {
+            $user = $this->loginLangkahSatu($role);
+
+            $this->post('/verify-otp', ['otp' => $this->kode])
+                ->assertRedirect(route($tujuan, absolute: false));
+            $this->assertAuthenticatedAs($user);
+
+            if ($role === 'adopter') {
+                $this->get(route('dashboard'))
+                    ->assertOk()
+                    ->assertViewIs('dashboard')
+                    ->assertSee('Dashboard');
+            } else {
+                $this->get('/dashboard')->assertRedirect(route($tujuan));
+            }
+
+            auth()->logout();
+            $this->flushSession();
+        }
+
+        $rescuer = $this->loginLangkahSatu('rescuer');
+        RescuerApplication::create([
+            'user_id' => $rescuer->id,
+            'account_type' => 'rescuer',
+            'ktp_photo_path' => 'private/ktp.jpg',
+            'selfie_ktp_path' => 'private/selfie.jpg',
+            'animal_location_address' => 'Jalan Sejahtera 1',
+            'application_reason' => 'Saya ingin membantu hewan terlantar.',
+            'facility_media_path' => 'private/facility.mp4',
+            'whatsapp' => '081234567890',
+            'accepted_nonprofit_terms' => true,
+            'status' => RescuerApplication::APPROVED,
+        ]);
+
+        $this->post('/verify-otp', ['otp' => $this->kode])
+            ->assertRedirect(route('rescuer.pets.index', absolute: false));
+        $this->assertAuthenticatedAs($rescuer);
+        $this->get(route('rescuer.pets.index'))->assertOk();
+    }
+
+    public function test_pending_and_rejected_rescuer_applicants_keep_the_adopter_dashboard(): void
+    {
+        foreach ([RescuerApplication::PENDING, RescuerApplication::REJECTED] as $status) {
+            $user = $this->loginLangkahSatu('adopter');
+            RescuerApplication::create([
+                'user_id' => $user->id,
+                'account_type' => 'rescuer',
+                'ktp_photo_path' => 'private/ktp.jpg',
+                'selfie_ktp_path' => 'private/selfie.jpg',
+                'animal_location_address' => 'Jalan Sejahtera 1',
+                'application_reason' => 'Saya ingin membantu hewan terlantar.',
+                'facility_media_path' => 'private/facility.mp4',
+                'whatsapp' => '081234567890',
+                'accepted_nonprofit_terms' => true,
+                'status' => $status,
+            ]);
+
+            $this->post('/verify-otp', ['otp' => $this->kode])
+                ->assertRedirect(route('dashboard', absolute: false));
+            $this->assertFalse($user->fresh()->hasRole('rescuer'));
+            $this->get(route('dashboard'))->assertOk()->assertViewIs('dashboard');
+
             auth()->logout();
             $this->flushSession();
         }

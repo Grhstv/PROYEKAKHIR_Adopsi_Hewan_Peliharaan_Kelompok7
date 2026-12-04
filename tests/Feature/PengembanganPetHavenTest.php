@@ -203,17 +203,16 @@ class PengembanganPetHavenTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['aksi' => 'pengajuan.status', 'user_id' => $petugas->id]);
     }
 
-    public function test_alur_evaluasi_adopter_dan_petugas(): void
+    public function test_adopter_evaluation_route_is_removed_but_petugas_can_complete_evaluation(): void
     {
         $h = $this->hewan();
         $adopter = $this->user('adopter');
         $a = Adopsi::create($this->formAdopsi() + ['user_id' => $adopter->id, 'hewan_id' => $h->id, 'status' => 'disetujui']);
         $e = AdopsiEvaluasi::create(['adopsi_id' => $a->id, 'urutan' => 1, 'jadwal_at' => now()->addDays(14)->toDateString()]);
 
-        $this->actingAs($this->user('adopter'))->patch("/evaluasi-saya/{$e->id}", ['laporan_adopter' => 'Sehat dan aktif sekali'])->assertForbidden();
-
-        $this->actingAs($adopter)->patch("/evaluasi-saya/{$e->id}", ['laporan_adopter' => 'Sehat dan aktif sekali'])->assertSessionHasNoErrors();
-        $this->assertSame('menunggu_petugas', $e->fresh()->status);
+        $this->actingAs($adopter)
+            ->patch("/evaluasi-saya/{$e->id}", ['laporan_adopter' => 'Sehat dan aktif sekali'])
+            ->assertNotFound();
 
         $this->actingAs($this->user('petugas'))->patch("/petugas/evaluasi/{$e->id}", ['status' => 'selesai', 'catatan_petugas' => 'Aman'])->assertSessionHasNoErrors();
         $this->assertSame('selesai', $e->fresh()->status);

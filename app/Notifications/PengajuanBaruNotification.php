@@ -6,7 +6,7 @@ use App\Models\Adopsi;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Untuk admin/petugas: ada adopter yang mengajukan adopsi. */
+/** Untuk admin/petugas dan pemilik: ada adopter yang mengajukan adopsi. */
 class PengajuanBaruNotification extends Notification
 {
     public function __construct(public Adopsi $adopsi) {}
@@ -29,8 +29,8 @@ class PengajuanBaruNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'judul'     => 'Pengajuan adopsi baru',
-            'pesan'     => $this->adopsi->user->name.' mengajukan adopsi untuk '.$this->adopsi->hewan->nama.'.',
+            'judul' => 'Pengajuan adopsi baru',
+            'pesan' => $this->adopsi->user->name.' mengajukan adopsi untuk '.$this->adopsi->hewan->nama.'.',
             'adopsi_id' => $this->adopsi->id,
         ];
     }

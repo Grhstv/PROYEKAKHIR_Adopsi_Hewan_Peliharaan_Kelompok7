@@ -16,6 +16,7 @@ class HewanController extends Controller
         $status = $request->input('status', 'tersedia');
 
         $hewans = Hewan::with('kategori')
+            ->inAdoptionCatalog()
             ->where('moderation_status', 'approved')
             ->cari($request->input('cari'))
             ->when($request->filled('kategori'), fn ($q) => $q->where('kategori_id', $request->integer('kategori')))
@@ -36,6 +37,7 @@ class HewanController extends Controller
 
     public function show(Request $request, Hewan $hewan): View
     {
+        abort_unless($hewan->isInAdoptionCatalog(), 404);
         abort_unless($hewan->moderation_status === 'approved', 404);
         $hewan->load(['kategori', 'fotos']);
 
@@ -49,7 +51,7 @@ class HewanController extends Controller
             ? $request->user()->favoriteHewans()->whereKey($hewan->id)->exists()
             : false;
 
-        $serupa = Hewan::with('kategori')->where('moderation_status', 'approved')->tersedia()
+        $serupa = Hewan::with('kategori')->inAdoptionCatalog()->where('moderation_status', 'approved')->tersedia()
             ->where('kategori_id', $hewan->kategori_id)
             ->where('id', '!=', $hewan->id)
             ->latest()->take(3)->get();

@@ -1,12 +1,12 @@
 @php
-    $profileUrl = auth()->user()->hasAnyRole(['admin', 'petugas'])
+    $profileUrl = auth()->user()->hasAnyRole(['admin', 'petugas', 'rescuer'])
         ? route('profile.edit')
         : route('adopter.profile.show');
 @endphp
 
 <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#e5e8df] bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
     <div class="flex min-w-0 items-center gap-3">
-        <button type="button" @click="sidebarOpen = true" aria-controls="dashboard-sidebar" aria-label="Buka menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e5e8df] text-[#365b45] transition hover:bg-[#f0f3ed] lg:hidden">
+        <button type="button" @click="sidebarOpen = true" :aria-expanded="sidebarOpen.toString()" aria-controls="dashboard-sidebar" aria-label="Buka menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e5e8df] text-[#365b45] transition hover:bg-[#f0f3ed] md:hidden">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <div class="min-w-0">

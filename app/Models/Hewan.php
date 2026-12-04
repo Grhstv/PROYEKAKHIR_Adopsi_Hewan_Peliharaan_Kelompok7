@@ -12,9 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Hewan extends Model
 {
-    public const GRATIS = 'gratis';
-
-    public const BERBAYAR = 'berbayar';
+    public const LOKASI_DEFAULT = 'Lokasi belum diatur';
 
     public const TERSEDIA = 'tersedia';
 
@@ -29,8 +27,7 @@ class Hewan extends Model
         'kategori_id', 'nama', 'ras', 'jenis_kelamin', 'umur_bulan', 'warna',
         'deskripsi', 'kesehatan', 'sudah_vaksin', 'sudah_steril',
         'foto', 'foto_url', 'status', 'rescuer_id', 'karakter', 'adoption_fee',
-        'moderation_status', 'moderation_reason', 'pemilik_id', 'tipe_iklan', 'harga',
-        'lokasi', 'kontak_wa',
+        'moderation_status', 'moderation_reason', 'pemilik_id',
     ];
 
     protected function casts(): array
@@ -40,7 +37,6 @@ class Hewan extends Model
             'sudah_steril' => 'boolean',
             'umur_bulan' => 'integer',
             'adoption_fee' => 'integer',
-            'harga' => 'integer',
         ];
     }
 
@@ -75,6 +71,20 @@ class Hewan extends Model
     }
 
     /* ---------- Scope ---------- */
+
+    /** Hides legacy seller listings while retaining pets submitted through the shelter. */
+    public function scopeInAdoptionCatalog(Builder $query): Builder
+    {
+        return $query->where(function (Builder $catalog): void {
+            $catalog->whereNull('pemilik_id')
+                ->orWhere('lokasi', self::LOKASI_DEFAULT);
+        });
+    }
+
+    public function isInAdoptionCatalog(): bool
+    {
+        return $this->pemilik_id === null || $this->lokasi === self::LOKASI_DEFAULT;
+    }
 
     public function scopeTersedia(Builder $q): Builder
     {

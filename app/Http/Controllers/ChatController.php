@@ -6,7 +6,6 @@ use App\Models\Adopsi;
 use App\Models\Conversation;
 use App\Models\Hewan;
 use App\Models\Message;
-use App\Models\RescuerApplication;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -48,40 +47,24 @@ class ChatController extends Controller
         ]);
     }
 
-    public function start(Request $request, Hewan $hewan): RedirectResponse
+    public function startForAdoption(Request $request, Adopsi $adopsi): RedirectResponse
     {
-        abort_unless($hewan->rescuer_id && $hewan->status !== Hewan::TERADOPSI, 404);
-        abort_if($request->user()->id === $hewan->rescuer_id, 403);
-        abort_unless(
-            $hewan->rescuer?->rescuerApplication?->status === RescuerApplication::APPROVED
-                && $hewan->moderation_status === 'approved',
-            404
-        );
+        $adopsi->loadMissing('hewan');
+        abort_unless($adopsi->hewan->rescuer_id === $request->user()->id, 404);
 
         $conversation = Conversation::firstOrCreate([
-            'adopter_id' => $request->user()->id,
-            'rescuer_id' => $hewan->rescuer_id,
-            'hewan_id' => $hewan->id,
+            'adopter_id' => $adopsi->user_id,
+            'rescuer_id' => $request->user()->id,
+            'hewan_id' => $adopsi->hewan_id,
             'is_admin_support' => false,
         ]);
 
         if ($conversation->wasRecentlyCreated) {
             $conversation->messages()->create([
                 'sender_id' => null,
-                'type' => Message::PET_CARD,
-                'body' => 'Profil hewan yang sedang dibicarakan.',
-                'metadata' => [
-                    'hewan_id' => $hewan->id,
-                    'name' => $hewan->nama,
-                    'status' => $hewan->status,
-                    'adoption_fee' => $hewan->adoption_fee,
-                    'photo' => $hewan->foto_asli,
-                ],
-            ]);
-            $conversation->messages()->create([
-                'sender_id' => $hewan->rescuer_id,
-                'type' => Message::TEXT,
-                'body' => 'Halo! Terima kasih sudah tertarik. Ceritakan sedikit tentang rumah dan pengalamanmu merawat hewan, ya.',
+                'type' => Message::ADOPTION_CARD,
+                'body' => 'Formulir skrining adopsi telah dikirim.',
+                'metadata' => ['adopsi_id' => $adopsi->id, 'status' => $adopsi->status],
             ]);
             $conversation->update(['last_message_at' => now()]);
         }

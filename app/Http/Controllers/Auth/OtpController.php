@@ -66,7 +66,7 @@ class OtpController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
+        return redirect()->route($user->landingRouteName());
     }
 
     public function resend(Request $request): RedirectResponse

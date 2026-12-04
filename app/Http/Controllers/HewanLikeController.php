@@ -13,6 +13,7 @@ class HewanLikeController extends Controller
 {
     public function store(Request $request, Hewan $hewan): RedirectResponse
     {
+        abort_unless($hewan->isInAdoptionCatalog(), 404);
         abort_unless($hewan->status === Hewan::TERSEDIA, 404);
         abort_if($hewan->pemilik_id === $request->user()->id, 403);
 

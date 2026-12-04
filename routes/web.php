@@ -10,17 +10,13 @@ use App\Http\Controllers\Admin\EvaluasiController as AdminEvaluasiController;
 use App\Http\Controllers\Admin\HewanController as AdminHewanController;
 use App\Http\Controllers\Admin\KategoriController as AdminKategoriController;
 use App\Http\Controllers\Admin\LaporanController as AdminLaporanController;
-use App\Http\Controllers\Admin\PengajuanPenjualController as AdminPengajuanPenjualController;
+use App\Http\Controllers\Admin\PengaturanController as AdminPengaturanController;
 use App\Http\Controllers\Admin\PenitipanController as AdminPenitipanController;
 use App\Http\Controllers\Admin\PetugasController as AdminPetugasController;
 use App\Http\Controllers\Admin\SyaratKetentuanController as AdminSyaratKetentuanController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdopsiController;
-use App\Http\Controllers\Adopter\EvaluasiController as AdopterEvaluasiController;
-use App\Http\Controllers\Adopter\PengajuanAdopsiController as PemilikPengajuanController;
-use App\Http\Controllers\Adopter\PengajuanPenjualController;
 use App\Http\Controllers\Adopter\PenitipanController as AdopterPenitipanController;
-use App\Http\Controllers\Adopter\PenjualHewanController;
 use App\Http\Controllers\Adopter\ProfileController as AdopterProfileController;
 use App\Http\Controllers\AmbassadorController;
 use App\Http\Controllers\ChatController;
@@ -29,7 +25,6 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HewanController;
 use App\Http\Controllers\HewanLikeController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\Penjual\DashboardController as PenjualDashboardController;
 use App\Http\Controllers\Petugas\AdopsiController as PetugasAdopsiController;
 use App\Http\Controllers\Petugas\AdopterController as PetugasAdopterController;
 use App\Http\Controllers\Petugas\DashboardController as PetugasDashboardController;
@@ -70,41 +65,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/adopter/profil/{profile}/foto', [AdopterProfileController::class, 'foto'])
         ->name('adopter.profile.foto');
 
-    Route::middleware('can:mengajukan adopsi')->prefix('penjual')->name('penjual.')->group(function () {
-        Route::get('/permohonan', [PengajuanPenjualController::class, 'index'])->name('permohonan.index');
-        Route::post('/permohonan', [PengajuanPenjualController::class, 'store'])->name('permohonan.store');
-    });
-
-    Route::middleware(['role:penjual', 'can:menjual hewan'])->prefix('penjual')->name('penjual.')->group(function () {
-        Route::get('/dashboard', [PenjualDashboardController::class, 'index'])->name('dashboard');
-        Route::resource('hewan', PenjualHewanController::class)
-            ->except('show')->parameters(['hewan' => 'hewan']);
-    });
-
-    Route::middleware(['role:penjual', 'can:menjual hewan'])->prefix('penjual/pengajuan')->name('pemilik.pengajuan.')->group(function () {
-        Route::get('/', [PemilikPengajuanController::class, 'index'])->name('index');
-        Route::get('/{adopsi}', [PemilikPengajuanController::class, 'show'])->name('show');
-        Route::post('/{adopsi}/setujui', [PemilikPengajuanController::class, 'setujui'])->name('setujui');
-        Route::post('/{adopsi}/tolak', [PemilikPengajuanController::class, 'tolak'])->name('tolak');
-    });
-
-    Route::middleware('can:melihat riwayat adopsi sendiri')->group(function () {
-        Route::get('/evaluasi-saya', [AdopterEvaluasiController::class, 'index'])->name('evaluasi.saya.index');
-        Route::patch('/evaluasi-saya/{evaluasi}', [AdopterEvaluasiController::class, 'update'])->name('evaluasi.saya.update');
-    });
-
     Route::middleware('can:mengajukan adopsi')->group(function () {
         Route::get('/titip-hewan', [AdopterPenitipanController::class, 'index'])->name('penitipan.index');
         Route::get('/titip-hewan/buat', [AdopterPenitipanController::class, 'create'])->name('penitipan.create');
         Route::post('/titip-hewan', [AdopterPenitipanController::class, 'store'])->name('penitipan.store');
         Route::delete('/titip-hewan/{penitipan}', [AdopterPenitipanController::class, 'destroy'])->name('penitipan.destroy');
     });
-    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
-    Route::post('/chat/dukungan', [ChatController::class, 'support'])->name('chat.support');
-    Route::get('/chat/{conversation}', [ChatController::class, 'show'])->name('chat.show');
-    Route::post('/chat/{conversation}/pesan', [ChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
-    Route::get('/chat/lampiran/{message}', [ChatController::class, 'attachment'])->name('chat.attachment');
-    Route::post('/hewan/{hewan}/chat', [ChatController::class, 'start'])->name('chat.start');
+    Route::middleware('role:admin|petugas|rescuer')->group(function () {
+        Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::post('/chat/dukungan', [ChatController::class, 'support'])->name('chat.support');
+        Route::get('/chat/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+        Route::post('/chat/{conversation}/pesan', [ChatController::class, 'store'])->middleware('throttle:30,1')->name('chat.store');
+        Route::get('/chat/lampiran/{message}', [ChatController::class, 'attachment'])->name('chat.attachment');
+    });
 
     Route::middleware('can:mengajukan adopsi')->group(function () {
         Route::get('/favorit', [FavoriteController::class, 'index'])->name('favorites.index');
@@ -126,6 +99,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pengajuan', [RescuerAdoptionController::class, 'index'])->name('adoptions.index');
         Route::post('/pengajuan/{adopsi}/setujui', [RescuerAdoptionController::class, 'approve'])->name('adoptions.approve');
         Route::post('/pengajuan/{adopsi}/tolak', [RescuerAdoptionController::class, 'reject'])->name('adoptions.reject');
+        Route::post('/pengajuan/{adopsi}/chat', [ChatController::class, 'startForAdoption'])->name('adoptions.chat');
     });
 
     Route::middleware('can:mendaftar program ambassador')->group(function () {
@@ -155,12 +129,8 @@ Route::middleware('auth')->group(function () {
 
     // Admin
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::middleware('can:kelola pengajuan penjual')->group(function () {
-            Route::get('pengajuan-penjual', [AdminPengajuanPenjualController::class, 'index'])->name('pengajuan-penjual.index');
-            Route::get('pengajuan-penjual/{pengajuanPenjual}', [AdminPengajuanPenjualController::class, 'show'])->name('pengajuan-penjual.show');
-            Route::post('pengajuan-penjual/{pengajuanPenjual}/setujui', [AdminPengajuanPenjualController::class, 'setujui'])->name('pengajuan-penjual.setujui');
-            Route::post('pengajuan-penjual/{pengajuanPenjual}/tolak', [AdminPengajuanPenjualController::class, 'tolak'])->name('pengajuan-penjual.tolak');
-        });
+        Route::get('pengaturan', [AdminPengaturanController::class, 'index'])
+            ->middleware('role:admin')->name('pengaturan.index');
 
         Route::middleware('can:kelola hewan')->group(function () {
             Route::resource('hewan', AdminHewanController::class)->except('show')->parameters(['hewan' => 'hewan']);

@@ -9,13 +9,7 @@
             <div>
                 <div class="font-semibold text-gray-800">{{ $hewan->nama }}</div>
                 <div class="text-sm text-gray-500">{{ $hewan->kategori->nama }} &middot; {{ $hewan->ras ?? 'Campuran' }} &middot; {{ $hewan->umur_label }}</div>
-                <div class="mt-1 text-sm font-semibold text-[#365b45]">
-                    @if ($hewan->pemilik_id && $hewan->tipe_iklan === \App\Models\Hewan::BERBAYAR)
-                        Harga: Rp {{ number_format($hewan->harga, 0, ',', '.') }}
-                    @else
-                        Biaya pengganti: {{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}
-                    @endif
-                </div>
+                <div class="mt-1 text-sm font-semibold text-[#365b45]">Biaya pengganti: {{ $hewan->adoption_fee ? 'Rp'.number_format($hewan->adoption_fee, 0, ',', '.') : 'Tidak ada' }}</div>
             </div>
         </div>
 
@@ -103,7 +97,7 @@
             </div>
 
             <p class="rounded-xl bg-[#f7f8f4] p-4 text-sm leading-6 text-[#68766b]">
-                Nama, nomor WhatsApp, alamat, dan informasi kesiapan dari profilmu akan dibagikan kepada pemilik hewan untuk meninjau pengajuan ini.
+                Nama, nomor WhatsApp, alamat, dan informasi kesiapan dari profilmu akan dibagikan kepada Rescuer atau Petugas Shelter untuk meninjau pengajuan ini.
             </p>
 
             <div class="flex items-center gap-3">

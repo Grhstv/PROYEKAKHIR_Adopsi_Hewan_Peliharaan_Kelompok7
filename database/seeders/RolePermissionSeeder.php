@@ -28,14 +28,11 @@ class RolePermissionSeeder extends Seeder
             'kelola pengumuman',
             'lihat detail adopter',
             'kelola petugas',
-            'kelola pengajuan penjual',
             'kelola penitipan',
             'kelola evaluasi',
             'lihat laporan',
             'lihat aktivitas',
             'hapus hewan',
-            'menjual hewan',
-            'mengajukan jadi penjual',
         ];
         foreach ($semua as $nama) {
             Permission::firstOrCreate(['name' => $nama, 'guard_name' => 'web']);
@@ -45,9 +42,9 @@ class RolePermissionSeeder extends Seeder
         $admin->syncPermissions([
             'lihat dashboard admin', 'kelola hewan', 'kelola kategori',
             'kelola pengajuan adopsi', 'kelola pengguna', 'kelola syarat dan ketentuan',
-            'mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mengajukan jadi penjual',
+            'mengajukan adopsi', 'melihat riwayat adopsi sendiri',
             'verifikasi rescuer', 'mengelola chat bantuan', 'kelola pengumuman',
-            'lihat detail adopter', 'kelola petugas', 'kelola pengajuan penjual',
+            'lihat detail adopter', 'kelola petugas',
             'kelola penitipan', 'kelola evaluasi', 'lihat laporan', 'lihat aktivitas',
             'hapus hewan',
         ]);
@@ -62,16 +59,17 @@ class RolePermissionSeeder extends Seeder
         $adopter = Role::firstOrCreate(['name' => 'adopter', 'guard_name' => 'web']);
         $adopter->syncPermissions([
             'mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mendaftar program ambassador',
-            'mengajukan jadi penjual',
         ]);
 
         Role::firstOrCreate(['name' => 'rescuer', 'guard_name' => 'web'])
             ->syncPermissions([]);
 
         Role::firstOrCreate(['name' => 'pet_ambassador', 'guard_name' => 'web'])
-            ->syncPermissions(['mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mendaftar program ambassador', 'mengajukan jadi penjual']);
+            ->syncPermissions(['mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mendaftar program ambassador']);
 
-        Role::firstOrCreate(['name' => 'penjual', 'guard_name' => 'web'])
-            ->syncPermissions(['menjual hewan', 'mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mengajukan jadi penjual']);
+        // Keep legacy role records intact while revoking their retired capabilities.
+        Role::query()->where('name', 'penjual')->get()->each(function (Role $role): void {
+            $role->syncPermissions([]);
+        });
     }
 }

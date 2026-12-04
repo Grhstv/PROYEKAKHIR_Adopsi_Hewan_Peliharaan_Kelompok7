@@ -17,9 +17,13 @@ class HewanController extends Controller
 {
     public function index(Request $request)
     {
-        $hewans = Hewan::with('kategori')
+        $isModerationQueue = $request->input('moderasi') === 'pending_review';
+        $hewans = Hewan::with(['kategori', 'rescuer'])
             ->cari($request->input('cari'))
             ->when($request->filled('kategori'), fn ($q) => $q->where('kategori_id', $request->integer('kategori')))
+            ->when($isModerationQueue, fn ($q) => $q
+                ->whereNotNull('rescuer_id')
+                ->where('moderation_status', 'pending_review'))
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -27,6 +31,7 @@ class HewanController extends Controller
         return view('admin.hewan.index', [
             'hewans' => $hewans,
             'kategoris' => Kategori::orderBy('nama')->get(),
+            'isModerationQueue' => $isModerationQueue,
         ]);
     }
 
@@ -106,6 +111,9 @@ class HewanController extends Controller
 
     public function moderate(Request $request, Hewan $hewan): RedirectResponse
     {
+        abort_unless($hewan->rescuer_id !== null, 404);
+        abort_unless($hewan->moderation_status === 'pending_review', 409, 'Pengajuan hewan ini sudah ditinjau.');
+
         $data = $request->validate([
             'decision' => ['required', 'in:approved,rejected'],
             'moderation_reason' => ['required_if:decision,rejected', 'nullable', 'string', 'max:500'],
