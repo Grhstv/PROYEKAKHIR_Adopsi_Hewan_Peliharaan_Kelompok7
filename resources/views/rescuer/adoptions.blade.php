@@ -7,7 +7,6 @@
                 <article class="rounded-2xl border border-[#e5e9e1] bg-white p-5 shadow-sm">
                     <div class="flex flex-wrap justify-between gap-3">
                         <div><h2 class="font-semibold text-[#314638]">{{ $adopsi->hewan->nama }} · {{ $adopsi->user->name }}</h2><p class="mt-1 text-xs text-[#718074]">Dikirim {{ $adopsi->created_at->format('d/m/Y H:i') }} · <x-badge :status="$adopsi->status" /></p></div>
-                        <form method="POST" action="{{ route('rescuer.adoptions.chat', $adopsi) }}">@csrf<button class="text-sm font-semibold text-[#365b45]">Hubungi adopter</button></form>
                     </div>
                     <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                         <div><dt class="font-semibold text-[#526055]">Alasan adopsi</dt><dd class="mt-1 whitespace-pre-line text-[#718074]">{{ $adopsi->alasan }}</dd></div>

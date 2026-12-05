@@ -56,7 +56,7 @@
                         <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Kabar baik, {{ $hewan->nama }} sudah menemukan rumah baru. Terima kasih sudah ikut peduli.</p>
                     @elseif ($hewan->status === \App\Models\Hewan::DALAM_PROSES_SELEKSI)
                         <p class="rounded-xl bg-[#fcf8ed] p-4 text-sm leading-6 text-[#806b3e]">{{ $hewan->nama }} sedang menjalani proses seleksi adopsi.</p>
-                    @elseif (auth()->check() && $hewan->pemilik_id !== null && auth()->id() === $hewan->pemilik_id)
+                    @elseif (auth()->check() && (auth()->id() === $hewan->pemilik_id || auth()->id() === $hewan->rescuer_id))
                         <p class="rounded-xl bg-[#f3f5ef] p-4 text-sm leading-6 text-[#68766b]">Ini adalah hewan yang kamu titipkan.</p>
                     @elseif (! auth()->check())
                         <a href="{{ route('login') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#365b45] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#294936] focus:outline-none focus:ring-2 focus:ring-[#365b45] focus:ring-offset-2 sm:w-auto">

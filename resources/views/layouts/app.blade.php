@@ -10,12 +10,12 @@
             'adopter.profile.*',
             'adopsi.*',
             'favorites.*',
-            'chat.*',
             'hewan.*',
             'penitipan.*',
             'rescuer.*',
             'ambassador.*',
-            'laporan.customer'
+            'laporan.customer',
+            'notifikasi.*'
         );
 
     if ($isDashboardLayout) {
@@ -26,7 +26,7 @@
             'admin' => 'Administrator',
             'petugas' => 'Petugas',
             'adopter' => 'Adopter',
-            'rescuer' => 'Rescuer',
+            'rescuer' => 'Adopter / Rescuer',
             'pet_ambassador' => 'Pet Ambassador',
         ];
         $userRoleLabel = $roleLabels[$roleName] ?? \Illuminate\Support\Str::headline($roleName ?? 'Pengguna');
