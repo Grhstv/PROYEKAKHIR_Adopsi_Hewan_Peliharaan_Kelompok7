@@ -4,15 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Adopsi;
 use App\Models\AdoptionFeeDispute;
-use App\Models\Conversation;
 use App\Models\Hewan;
 use App\Models\Kategori;
-use App\Models\Message;
 use App\Models\RescuerApplication;
 use App\Models\User;
+use App\Notifications\PengajuanBaruNotification;
+use App\Notifications\StatusPengajuanNotification;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -118,6 +120,16 @@ class PetHavenWorkflowsTest extends TestCase
         $this->assertDatabaseMissing('favorites', ['user_id' => $adopter->id, 'hewan_id' => $hewan->id]);
     }
 
+    public function test_authenticated_adopter_can_open_notifications(): void
+    {
+        $adopter = $this->user('adopter');
+
+        $this->actingAs($adopter)
+            ->get(route('notifikasi.index'))
+            ->assertOk()
+            ->assertViewIs('notifikasi.index');
+    }
+
     public function test_unmoderated_rescuer_pet_is_not_visible_publicly(): void
     {
         $hewan = $this->hewan();
@@ -196,8 +208,12 @@ class PetHavenWorkflowsTest extends TestCase
         $this->assertTrue($rescuer->fresh()->hasRole('rescuer'));
         $this->assertTrue($rescuer->fresh()->hasRole('adopter'));
         $rescuer->refresh();
-        $this->assertSame('rescuer.pets.index', $rescuer->landingRouteName());
+        $this->assertSame('dashboard', $rescuer->landingRouteName());
         $this->actingAs($rescuer)->get(route('rescuer.pets.index'))->assertOk();
+        $this->actingAs($rescuer)->get(route('favorites.index'))->assertOk();
+        $this->actingAs($rescuer)->get(route('adopsi.index'))->assertOk();
+        $this->assertFalse($rescuer->can('kelola pengguna'));
+        $this->assertFalse($rescuer->can('kelola hewan'));
     }
 
     public function test_adopter_application_is_reviewed_without_creating_a_new_account(): void
@@ -352,7 +368,7 @@ class PetHavenWorkflowsTest extends TestCase
         $this->get(route('hewan.show', $rejectedPet))->assertNotFound();
     }
 
-    public function test_rescuer_can_contact_adopter_privately_and_chat_warns_about_off_platform_transfers(): void
+    public function test_rescuer_cannot_apply_to_its_own_animal(): void
     {
         $rescuer = $this->user('adopter');
         $rescuer->assignRole('rescuer');
@@ -368,30 +384,99 @@ class PetHavenWorkflowsTest extends TestCase
             'status' => RescuerApplication::APPROVED,
         ]);
         $hewan = $this->hewan($rescuer->id);
-        $adopter = $this->user('adopter');
-
-        $this->actingAs($adopter)
-            ->post(route('adopsi.store', $hewan), $this->adoptionData())
-            ->assertRedirect(route('adopsi.index'));
-
-        $adopsi = Adopsi::firstOrFail();
-        $conversation = Conversation::firstOrFail();
-        $this->assertDatabaseHas('messages', ['conversation_id' => $conversation->id, 'type' => Message::ADOPTION_CARD]);
 
         $this->actingAs($rescuer)
-            ->post(route('rescuer.adoptions.chat', $adopsi))
-            ->assertRedirect(route('chat.show', $conversation));
+            ->get(route('adopsi.create', $hewan))
+            ->assertForbidden();
 
-        $this->get(route('chat.show', $conversation))->assertOk()->assertSee('Aman di PetHaven');
+        $this->actingAs($rescuer)
+            ->post(route('adopsi.store', $hewan), $this->adoptionData())
+            ->assertForbidden();
 
-        $this->post(route('chat.store', $conversation), ['body' => 'Silakan transfer ke rekening 123456789012'])
-            ->assertRedirect();
-        $this->assertDatabaseHas('messages', ['conversation_id' => $conversation->id, 'type' => Message::SECURITY]);
+        $this->assertDatabaseCount('adopsis', 0);
+    }
 
-        $this->actingAs($adopter)->get(route('chat.index'))->assertForbidden();
-        $this->get(route('chat.show', $conversation))->assertForbidden();
-        $this->post(route('chat.store', $conversation), ['body' => 'Tolong hubungi saya.'])->assertForbidden();
-        $this->post(route('chat.support'))->assertForbidden();
-        $this->get(route('chat.attachment', $conversation->messages()->firstOrFail()))->assertForbidden();
+    public function test_rescuer_can_adopt_other_animals_and_send_status_notifications(): void
+    {
+        Notification::fake();
+
+        $rescuer = $this->user('adopter');
+        $rescuer->assignRole('rescuer');
+        RescuerApplication::create([
+            'user_id' => $rescuer->id,
+            'account_type' => 'rescuer',
+            'ktp_photo_path' => 'private/ktp.jpg',
+            'selfie_ktp_path' => 'private/selfie.jpg',
+            'animal_location_address' => 'Jalan Sejahtera 1',
+            'facility_media_path' => 'private/facility.mp4',
+            'whatsapp' => '081234567890',
+            'accepted_nonprofit_terms' => true,
+            'status' => RescuerApplication::APPROVED,
+        ]);
+        $otherRescuer = $this->user('adopter');
+        $otherRescuer->assignRole('rescuer');
+        RescuerApplication::create([
+            'user_id' => $otherRescuer->id,
+            'account_type' => 'rescuer',
+            'ktp_photo_path' => 'private/other-ktp.jpg',
+            'selfie_ktp_path' => 'private/other-selfie.jpg',
+            'animal_location_address' => 'Jalan Sejahtera 2',
+            'facility_media_path' => 'private/other-facility.mp4',
+            'whatsapp' => '081234567891',
+            'accepted_nonprofit_terms' => true,
+            'status' => RescuerApplication::APPROVED,
+        ]);
+        $hewanDisetujui = $this->hewan($otherRescuer->id);
+        $hewanDitolak = $this->hewan($otherRescuer->id);
+        $adopterDisetujui = $this->user('adopter');
+        $adopterDitolak = $this->user('adopter');
+
+        $this->actingAs($rescuer)
+            ->get(route('adopsi.create', $hewanDisetujui))
+            ->assertOk();
+        $this->actingAs($rescuer)
+            ->post(route('adopsi.store', $hewanDisetujui), $this->adoptionData())
+            ->assertRedirect(route('adopsi.index'));
+        $this->actingAs($adopterDitolak)
+            ->post(route('adopsi.store', $hewanDitolak), $this->adoptionData())
+            ->assertRedirect(route('adopsi.index'));
+
+        Notification::assertSentTo($otherRescuer, PengajuanBaruNotification::class);
+
+        $adopsiDisetujui = Adopsi::where('user_id', $rescuer->id)->firstOrFail();
+        $adopsiDitolak = Adopsi::where('user_id', $adopterDitolak->id)->firstOrFail();
+
+        $this->actingAs($rescuer)
+            ->get(route('rescuer.pets.edit', $hewanDisetujui))
+            ->assertNotFound();
+        $this->actingAs($rescuer)
+            ->post(route('rescuer.adoptions.approve', $adopsiDisetujui), ['catatan' => 'Tidak berwenang.'])
+            ->assertForbidden();
+
+        $this->actingAs($otherRescuer)
+            ->get(route('rescuer.adoptions.index'))
+            ->assertOk();
+
+        $this->actingAs($otherRescuer)
+            ->post(route('rescuer.adoptions.approve', $adopsiDisetujui), ['catatan' => 'Siap melanjutkan.'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($otherRescuer)
+            ->post(route('rescuer.adoptions.reject', $adopsiDitolak), ['catatan' => 'Belum memenuhi kriteria.'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(Adopsi::DISETUJUI, $adopsiDisetujui->fresh()->status);
+        $this->assertSame(Adopsi::DITOLAK, $adopsiDitolak->fresh()->status);
+        Notification::assertSentTo($rescuer, StatusPengajuanNotification::class);
+        Notification::assertSentTo($adopterDitolak, StatusPengajuanNotification::class);
+    }
+
+    public function test_chat_endpoints_are_removed_without_deleting_historical_tables(): void
+    {
+        $adopter = $this->user('adopter');
+
+        $this->actingAs($adopter)->get('/chat')->assertNotFound();
+        $this->actingAs($adopter)->post('/chat/dukungan')->assertNotFound();
+        $this->assertTrue(Schema::hasTable('conversations'));
+        $this->assertTrue(Schema::hasTable('messages'));
     }
 }

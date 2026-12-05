@@ -58,16 +58,6 @@ class User extends Authenticatable
         return $this->hasOne(RescuerApplication::class);
     }
 
-    public function conversationsAsAdopter(): HasMany
-    {
-        return $this->hasMany(Conversation::class, 'adopter_id');
-    }
-
-    public function conversationsAsRescuer(): HasMany
-    {
-        return $this->hasMany(Conversation::class, 'rescuer_id');
-    }
-
     public function favoriteHewans(): BelongsToMany
     {
         return $this->belongsToMany(Hewan::class, 'favorites')->withTimestamps();
@@ -88,10 +78,14 @@ class User extends Authenticatable
             return 'petugas.dashboard';
         }
 
+        if ($this->can('mengajukan adopsi')) {
+            return 'dashboard';
+        }
+
         if ($this->hasRole('rescuer') && $this->rescuerApplication?->status === RescuerApplication::APPROVED) {
             return 'rescuer.pets.index';
         }
 
-        return $this->can('mengajukan adopsi') ? 'dashboard' : 'home';
+        return 'home';
     }
 }

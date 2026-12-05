@@ -6,10 +6,8 @@ use App\Http\Requests\AdopsiRequest;
 use App\Models\Adopsi;
 use App\Models\AdoptionFeeDispute;
 use App\Models\AmbassadorProfile;
-use App\Models\Conversation;
 use App\Models\Hewan;
 use App\Models\HewanMutation;
-use App\Models\Message;
 use App\Models\TermsAndCondition;
 use App\Notifications\PengajuanBaruNotification;
 use App\Services\Notifikasi;
@@ -25,7 +23,7 @@ class AdopsiController extends Controller
     public function create(Request $request, Hewan $hewan): View|RedirectResponse
     {
         abort_unless($hewan->isInAdoptionCatalog(), 404);
-        abort_if($hewan->pemilik_id === $request->user()->id, 403);
+        abort_if($this->isOwnedBy($hewan, $request), 403);
 
         if ($hewan->status !== Hewan::TERSEDIA) {
             return redirect()->route('hewan.show', $hewan)->with('error', 'Hewan ini sudah tidak tersedia untuk diadopsi.');
@@ -57,7 +55,7 @@ class AdopsiController extends Controller
     public function store(AdopsiRequest $request, Hewan $hewan): RedirectResponse
     {
         abort_unless($hewan->isInAdoptionCatalog(), 404);
-        abort_if($hewan->pemilik_id === $request->user()->id, 403);
+        abort_if($this->isOwnedBy($hewan, $request), 403);
 
         if ($redirect = $this->profilBelumLengkap($request, $hewan)) {
             return $redirect;
@@ -76,6 +74,10 @@ class AdopsiController extends Controller
         $hasil = DB::transaction(function () use ($user, $profile, $hewan, $data, $referralCode, $terms) {
             $h = Hewan::whereKey($hewan->id)->lockForUpdate()->firstOrFail();
             abort_unless($h->isInAdoptionCatalog(), 404);
+            abort_if(
+                $h->pemilik_id === $user->id || $h->rescuer_id === $user->id,
+                403
+            );
 
             if ($h->status !== Hewan::TERSEDIA) {
                 return 'Hewan ini sudah tidak tersedia untuk diadopsi.';
@@ -111,22 +113,6 @@ class AdopsiController extends Controller
             ]);
             $h->update(['status' => Hewan::DALAM_PROSES_SELEKSI]);
 
-            if ($h->rescuer_id) {
-                $conversation = Conversation::firstOrCreate([
-                    'adopter_id' => $user->id,
-                    'rescuer_id' => $h->rescuer_id,
-                    'hewan_id' => $h->id,
-                    'is_admin_support' => false,
-                ]);
-                $conversation->messages()->create([
-                    'sender_id' => null,
-                    'type' => Message::ADOPTION_CARD,
-                    'body' => 'Formulir skrining adopsi telah dikirim.',
-                    'metadata' => ['adopsi_id' => $adopsi->id, 'status' => $adopsi->status],
-                ]);
-                $conversation->update(['last_message_at' => now()]);
-            }
-
             return $adopsi;
         });
 
@@ -134,10 +120,13 @@ class AdopsiController extends Controller
             return back()->withInput()->with('error', $hasil);
         }
 
-        $hasil->load(['user', 'hewan', 'pemilik']);
+        $hasil->load(['user', 'hewan.rescuer', 'pemilik']);
         $penerima = Notifikasi::staf();
         if ($hasil->pemilik) {
             $penerima->push($hasil->pemilik);
+        }
+        if ($hasil->hewan->rescuer) {
+            $penerima->push($hasil->hewan->rescuer);
         }
 
         Notifikasi::kirim($penerima->unique('id'), new PengajuanBaruNotification($hasil));
@@ -156,6 +145,12 @@ class AdopsiController extends Controller
 
         return redirect()->route('adopter.profile.edit')
             ->with('error', 'Lengkapi profil adopter terlebih dahulu sebelum mengajukan adopsi.');
+    }
+
+    private function isOwnedBy(Hewan $hewan, Request $request): bool
+    {
+        return $hewan->pemilik_id === $request->user()->id
+            || $hewan->rescuer_id === $request->user()->id;
     }
 
     /** Riwayat milik sendiri: query selalu dibatasi user yang login. */
@@ -194,14 +189,6 @@ class AdopsiController extends Controller
 
             $lockedAdopsi->update(['received_at' => now()]);
             $hewan->update(['status' => Hewan::TERADOPSI]);
-            Conversation::query()->where('adopter_id', $lockedAdopsi->user_id)
-                ->where('hewan_id', $hewan->id)
-                ->first()?->messages()->create([
-                    'sender_id' => null,
-                    'type' => Message::ADOPTION_CARD,
-                    'body' => 'Penerimaan hewan telah dikonfirmasi.',
-                    'metadata' => ['adopsi_id' => $lockedAdopsi->id, 'status' => $lockedAdopsi->status, 'received' => true],
-                ]);
             if ($lockedAdopsi->referral_code) {
                 AmbassadorProfile::query()
                     ->where('referral_code', $lockedAdopsi->referral_code)
@@ -231,18 +218,6 @@ class AdopsiController extends Controller
             'reason' => $data['reason'],
             'status' => 'pending',
         ]);
-
-        $conversation = Conversation::query()
-            ->where('adopter_id', $adopsi->user_id)
-            ->where('hewan_id', $adopsi->hewan_id)
-            ->first();
-        $conversation?->messages()->create([
-            'sender_id' => null,
-            'type' => Message::ADOPTION_CARD,
-            'body' => 'Sengketa biaya pengganti telah dikirim kepada Admin PetHaven.',
-            'metadata' => ['adopsi_id' => $adopsi->id, 'dispute_id' => $dispute->id, 'status' => 'disputed'],
-        ]);
-        $conversation?->update(['last_message_at' => now()]);
 
         return back()->with('success', 'Sengketa biaya dikirim kepada Admin untuk ditinjau.');
     }

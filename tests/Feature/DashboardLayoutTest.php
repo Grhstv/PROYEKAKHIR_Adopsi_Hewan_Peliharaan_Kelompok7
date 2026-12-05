@@ -49,6 +49,7 @@ class DashboardLayoutTest extends TestCase
             ->assertSee(route('petugas.riwayat.index'), false)
             ->assertSee('overflow-y-auto', false)
             ->assertSee('min-h-0', false)
+            ->assertDontSee(route('notifikasi.index'), false)
             ->assertDontSee('sidebar-nav-scroll', false);
     }
 
@@ -77,12 +78,12 @@ class DashboardLayoutTest extends TestCase
             ->assertSee(route('laporan.customer'), false)
             ->assertSee(route('adopter.profile.show'), false)
             ->assertSee(route('logout'), false)
+            ->assertDontSee(route('notifikasi.index'), false)
             ->assertDontSee('sidebar-nav-scroll', false)
             ->assertDontSee('Daftar Penjual')
             ->assertDontSee('Evaluasi Saya')
             ->assertDontSee('Percakapan')
-            ->assertDontSee('Program Ambassador')
-            ->assertDontSee(route('chat.index'), false);
+            ->assertDontSee('Program Ambassador');
     }
 
     public function test_admin_cannot_reassign_users_to_retired_seller_role(): void
@@ -124,13 +125,28 @@ class DashboardLayoutTest extends TestCase
             ->get(route('rescuer.pets.index'))
             ->assertOk()
             ->assertSee('id="dashboard-sidebar"', false)
-            ->assertSee('Menu Rescuer')
+            ->assertSee('Menu Adopter')
+            ->assertSee('Ruang Rescuer')
+            ->assertSee('Dashboard')
+            ->assertSee('Cari Sahabat')
+            ->assertSee('Hewan Favorit')
+            ->assertSee('Pengajuan Saya')
             ->assertSee('Hewan Saya')
-            ->assertSee('Pengajuan Adopsi')
+            ->assertSee('Pengajuan terhadap Hewan Saya')
             ->assertSee(route('rescuer.pets.index'), false)
             ->assertSee(route('rescuer.adoptions.index'), false)
-            ->assertSee(route('chat.index'), false)
+            ->assertSee(route('hewan.index'), false)
+            ->assertSee(route('favorites.index'), false)
+            ->assertSee(route('adopsi.index'), false)
+            ->assertSee(route('adopter.profile.show'), false)
+            ->assertDontSee(route('notifikasi.index'), false)
+            ->assertDontSee('Percakapan')
             ->assertSee(route('profile.edit'), false);
+
+        $this->actingAs($rescuer)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewIs('dashboard');
     }
 
     public function test_admin_sidebar_shows_pending_adoptions_without_the_public_search_link(): void
@@ -175,6 +191,7 @@ class DashboardLayoutTest extends TestCase
             ->assertSee('Laporan')
             ->assertSee('Aktivitas')
             ->assertSee('Manajemen Rescuer')
+            ->assertDontSee(route('notifikasi.index'), false)
             ->assertSee('Verifikasi Pendaftaran Rescuer')
             ->assertSee('Data Rescuer')
             ->assertSee('Syarat dan Ketentuan')

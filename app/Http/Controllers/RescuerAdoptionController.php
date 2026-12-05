@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Adopsi;
-use App\Models\Conversation;
 use App\Models\Hewan;
-use App\Models\Message;
+use App\Notifications\StatusPengajuanNotification;
+use App\Services\Notifikasi;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,8 +41,9 @@ class RescuerAdoptionController extends Controller
                 'catatan_admin' => $data['catatan'] ?? null,
                 'diproses_at' => now(),
             ]);
-            $this->sendStatusMessage($application, 'Pengajuan disetujui oleh Rescuer.');
         });
+
+        $this->notifyAdopter($adopsi);
 
         return back()->with('success', 'Pengajuan disetujui. Adopter dapat melanjutkan proses penerimaan.');
     }
@@ -66,25 +67,17 @@ class RescuerAdoptionController extends Controller
             if (! $hewan->adopsis()->whereIn('status', [Adopsi::MENUNGGU, Adopsi::DISETUJUI])->exists()) {
                 $hewan->update(['status' => Hewan::TERSEDIA]);
             }
-            $this->sendStatusMessage($application, 'Pengajuan ditolak oleh Rescuer.');
         });
+
+        $this->notifyAdopter($adopsi);
 
         return back()->with('success', 'Pengajuan ditolak dan alasan disimpan.');
     }
 
-    private function sendStatusMessage(Adopsi $adopsi, string $body): void
+    private function notifyAdopter(Adopsi $adopsi): void
     {
-        $conversation = Conversation::query()
-            ->where('adopter_id', $adopsi->user_id)
-            ->where('hewan_id', $adopsi->hewan_id)
-            ->first();
+        $adopsi->refresh()->load(['user', 'hewan']);
 
-        $conversation?->messages()->create([
-            'sender_id' => null,
-            'type' => Message::ADOPTION_CARD,
-            'body' => $body,
-            'metadata' => ['adopsi_id' => $adopsi->id, 'status' => $adopsi->status],
-        ]);
-        $conversation?->update(['last_message_at' => now()]);
+        Notifikasi::kirim($adopsi->user, new StatusPengajuanNotification($adopsi));
     }
 }

@@ -23,7 +23,8 @@ class RolePermissionSeeder extends Seeder
             'mengajukan adopsi',
             'melihat riwayat adopsi sendiri',
             'verifikasi rescuer',
-            'mengelola chat bantuan',
+            'mengelola hewan rescuer sendiri',
+            'kelola pengajuan rescuer sendiri',
             'mendaftar program ambassador',
             'kelola pengumuman',
             'lihat detail adopter',
@@ -43,7 +44,7 @@ class RolePermissionSeeder extends Seeder
             'lihat dashboard admin', 'kelola hewan', 'kelola kategori',
             'kelola pengajuan adopsi', 'kelola pengguna', 'kelola syarat dan ketentuan',
             'mengajukan adopsi', 'melihat riwayat adopsi sendiri',
-            'verifikasi rescuer', 'mengelola chat bantuan', 'kelola pengumuman',
+            'verifikasi rescuer', 'kelola pengumuman',
             'lihat detail adopter', 'kelola petugas',
             'kelola penitipan', 'kelola evaluasi', 'lihat laporan', 'lihat aktivitas',
             'hapus hewan',
@@ -62,7 +63,13 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         Role::firstOrCreate(['name' => 'rescuer', 'guard_name' => 'web'])
-            ->syncPermissions([]);
+            ->syncPermissions([
+                'mengajukan adopsi',
+                'melihat riwayat adopsi sendiri',
+                'mendaftar program ambassador',
+                'mengelola hewan rescuer sendiri',
+                'kelola pengajuan rescuer sendiri',
+            ]);
 
         Role::firstOrCreate(['name' => 'pet_ambassador', 'guard_name' => 'web'])
             ->syncPermissions(['mengajukan adopsi', 'melihat riwayat adopsi sendiri', 'mendaftar program ambassador']);
@@ -71,5 +78,7 @@ class RolePermissionSeeder extends Seeder
         Role::query()->where('name', 'penjual')->get()->each(function (Role $role): void {
             $role->syncPermissions([]);
         });
+
+        Permission::query()->where('name', 'mengelola chat bantuan')->delete();
     }
 }
