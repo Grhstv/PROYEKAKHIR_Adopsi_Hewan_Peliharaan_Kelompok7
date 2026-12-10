@@ -1,62 +1,70 @@
-<<<<<<< HEAD
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PetHaven - Platform Adopsi Hewan Peliharaan
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+PetHaven adalah aplikasi web untuk mempertemukan hewan yang membutuhkan rumah dengan calon adopter. Aplikasi ini menyediakan katalog hewan, pengajuan adopsi, penitipan hewan, serta fitur pengelolaan untuk adopter, rescuer, petugas, dan admin.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Jelajahi katalog dan detail hewan yang tersedia untuk diadopsi.
+- Daftar, masuk, simpan hewan favorit, dan ajukan adopsi.
+- Pantau status dan riwayat pengajuan adopsi.
+- Ajukan penitipan hewan atau pendaftaran sebagai rescuer.
+- Kelola data hewan dan pengajuan sesuai peran pengguna.
+- Admin dan petugas dapat mengelola pengajuan, penitipan, evaluasi, pengguna, serta laporan.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Persyaratan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 atau lebih baru
+- Composer
+- Node.js dan npm
+- Git
 
-## Learning Laravel
+## Instalasi Lokal
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Contoh perintah berikut menggunakan PowerShell dan SQLite, sesuai konfigurasi bawaan proyek.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Klon repositori dan masuk ke direktori proyek:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```powershell
+   git clone https://github.com/Grhstv/PROYEKAKHIR_Adopsi_Hewan_Peliharaan_Kelompok7.git
+   cd PROYEKAKHIR_Adopsi_Hewan_Peliharaan_Kelompok7
+   ```
 
-## Agentic Development
+2. Pasang dependensi PHP, lalu siapkan konfigurasi aplikasi:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```powershell
+   composer install
+   if (!(Test-Path .env)) { Copy-Item .env.example .env }
+   php artisan key:generate
+   ```
 
-```bash
-composer require laravel/boost --dev
+3. Buat berkas database SQLite, jalankan migrasi dan seeder, lalu bangun aset frontend:
 
-php artisan boost:install
-```
+   ```powershell
+   php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
+   php artisan migrate --seed
+   npm install
+   npm run build
+   ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+4. Jalankan server pengembangan:
 
-## Contributing
+   ```powershell
+   php artisan serve
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   Buka `http://127.0.0.1:8000` di browser.
 
-## Code of Conduct
+Secara bawaan, aplikasi memakai SQLite dan mail driver `log`. Untuk memakai database lain atau mengaktifkan pengiriman OTP melalui email, sesuaikan nilai terkait di `.env` dengan konfigurasi lingkungan Anda. Seeder menyediakan data awal untuk pengembangan; untuk lingkungan produksi, jangan gunakan akun atau data seed sebagai konfigurasi produksi.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Alur Penggunaan
 
-## Security Vulnerabilities
+1. Pengunjung membuka katalog untuk melihat daftar hewan dan detailnya.
+2. Calon adopter membuat akun atau masuk, lalu melengkapi profil jika diminta.
+3. Adopter memilih hewan, mengirim pengajuan adopsi, kemudian memantau statusnya melalui riwayat pengajuan.
+4. Adopter dapat menyimpan hewan sebagai favorit atau mengajukan penitipan melalui menu yang tersedia.
+5. Pemilik shelter atau calon rescuer dapat mengajukan pendaftaran rescuer. Setelah disetujui, rescuer dapat mengelola hewan dan meninjau pengajuan untuk hewan yang dikelolanya.
+6. Petugas dan admin memproses pengajuan serta penitipan dan menggunakan fitur pengelolaan lain sesuai hak akses masing-masing.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Hosting
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-=======
-# PROYEKAKHIR_Adopsi_Hewan_Peliharaan_Kelompok7
->>>>>>> ed87161a256a7956393ebf5835300cf37eb445c9
+Aplikasi yang telah di-deploy dapat diakses melalui [PetHaven di Vercel](https://proyekakhiradopsihewankelompok7.vercel.app/).
