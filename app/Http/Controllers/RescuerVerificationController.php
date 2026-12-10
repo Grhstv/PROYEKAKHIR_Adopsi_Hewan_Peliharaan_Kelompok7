@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RescuerApplication;
 use Illuminate\Contracts\View\View;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -102,8 +103,10 @@ class RescuerVerificationController extends Controller
     {
         abort_unless(in_array($document, ['ktp_photo_path', 'selfie_ktp_path', 'facility_media_path'], true), 404);
         $path = $application->{$document};
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+        abort_unless($path && $disk->exists($path), 404);
 
-        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store']);
+        return $disk->response($path, null, ['Cache-Control' => 'private, no-store']);
     }
 }
