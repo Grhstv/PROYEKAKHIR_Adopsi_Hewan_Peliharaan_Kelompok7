@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'supabase_storage' => [
+        'enabled' => env('SUPABASE_STORAGE_ENABLED', env('APP_ENV') === 'production'),
+        'url' => env('SUPABASE_URL'),
+        'bucket' => env('SUPABASE_STORAGE_BUCKET'),
+        'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

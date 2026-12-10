@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\RescuerApplication;
+use App\Services\SupabaseStorage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
@@ -10,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RescuerVerificationController extends Controller
@@ -19,7 +21,7 @@ class RescuerVerificationController extends Controller
         return view('rescuer.apply', ['application' => $request->user()->rescuerApplication]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, SupabaseStorage $storage): RedirectResponse
     {
         $user = $request->user();
         $existing = $user->rescuerApplication;
@@ -57,7 +59,16 @@ class RescuerVerificationController extends Controller
             'facility_media' => 'facility_media_path',
         ] as $input => $column) {
             if ($request->hasFile($input)) {
-                $application->{$column} = $request->file($input)->store('rescuer-verifications', 'local');
+                $file = $request->file($input);
+                $path = config('services.supabase_storage.enabled')
+                    ? $storage->upload($file, 'rescuer-verifications')
+                    : $file->store('rescuer-verifications', 'local');
+
+                if (! is_string($path)) {
+                    throw new RuntimeException('Unable to store rescuer application document.');
+                }
+
+                $application->{$column} = $path;
             }
         }
 
@@ -99,14 +110,34 @@ class RescuerVerificationController extends Controller
         return back()->with('success', 'Keputusan verifikasi Rescuer berhasil disimpan.');
     }
 
-    public function document(RescuerApplication $application, string $document): StreamedResponse
+    public function document(RescuerApplication $application, string $document, SupabaseStorage $storage): StreamedResponse
     {
         abort_unless(in_array($document, ['ktp_photo_path', 'selfie_ktp_path', 'facility_media_path'], true), 404);
         $path = $application->{$document};
-        /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('local');
-        abort_unless($path && $disk->exists($path), 404);
 
-        return $disk->response($path, null, ['Cache-Control' => 'private, no-store']);
+        if (! config('services.supabase_storage.enabled')) {
+            /** @var FilesystemAdapter $disk */
+            $disk = Storage::disk('local');
+            abort_unless($path && $disk->exists($path), 404);
+
+            return $disk->response($path, null, ['Cache-Control' => 'private, no-store']);
+        }
+
+        abort_unless($path, 404);
+        $file = $storage->download($path);
+        abort_if($file->notFound(), 404);
+        $file->throw();
+
+        return response()->streamDownload(
+            static function () use ($file): void {
+                echo $file->body();
+            },
+            basename($path),
+            [
+                'Content-Type' => $file->header('Content-Type', 'application/octet-stream'),
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
+        );
     }
 }

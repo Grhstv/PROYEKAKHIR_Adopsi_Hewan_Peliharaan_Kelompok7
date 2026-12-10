@@ -12,7 +12,9 @@ use App\Notifications\PengajuanBaruNotification;
 use App\Notifications\StatusPengajuanNotification;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -218,7 +220,17 @@ class PetHavenWorkflowsTest extends TestCase
 
     public function test_adopter_application_is_reviewed_without_creating_a_new_account(): void
     {
-        Storage::fake('local');
+        config([
+            'services.supabase_storage.enabled' => true,
+            'services.supabase_storage.url' => 'https://supabase.test',
+            'services.supabase_storage.bucket' => 'rescuer-private',
+            'services.supabase_storage.service_role_key' => 'test-service-role-key',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://supabase.test/storage/v1/object/rescuer-private/*' => Http::response('private document', 200),
+        ]);
+
         $adopter = $this->user('adopter');
         $applicationData = [
             'account_type' => 'rescuer',
@@ -251,6 +263,12 @@ class PetHavenWorkflowsTest extends TestCase
             'status' => RescuerApplication::PENDING,
         ]);
         $application = RescuerApplication::firstOrFail();
+        $this->assertStringStartsWith('rescuer-verifications/', $application->ktp_photo_path);
+        Http::assertSentCount(3);
+        Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'POST'
+            && $request->hasHeader('apikey', 'test-service-role-key')
+            && str_starts_with($request->url(), 'https://supabase.test/storage/v1/object/rescuer-private/rescuer-verifications/'));
+
         $admin = $this->user('admin');
 
         $this->actingAs($admin)
@@ -262,6 +280,15 @@ class PetHavenWorkflowsTest extends TestCase
             ->assertSee('Detail Pendaftaran')
             ->assertSee('Setujui Pendaftaran')
             ->assertSee('Tolak');
+
+        $this->actingAs($admin)
+            ->get(route('admin.rescuers.document', [$application, 'ktp_photo_path']))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'GET'
+            && str_ends_with($request->url(), '/'.$application->ktp_photo_path));
 
         $this->post(route('admin.rescuers.review', $application), [
             'decision' => RescuerApplication::REJECTED,
@@ -295,6 +322,66 @@ class PetHavenWorkflowsTest extends TestCase
             'application_reason' => $applicationData['application_reason'],
             'status' => RescuerApplication::PENDING,
         ]);
+    }
+
+    public function test_rescuer_application_is_not_saved_when_supabase_storage_rejects_an_upload(): void
+    {
+        config([
+            'services.supabase_storage.enabled' => true,
+            'services.supabase_storage.url' => 'https://supabase.test',
+            'services.supabase_storage.bucket' => 'rescuer-private',
+            'services.supabase_storage.service_role_key' => 'test-service-role-key',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://supabase.test/storage/v1/object/rescuer-private/*' => Http::response(['message' => 'Upload rejected'], 403),
+        ]);
+
+        $adopter = $this->user('adopter');
+
+        $this->actingAs($adopter)
+            ->post(route('rescuer.store'), [
+                'account_type' => 'rescuer',
+                'ktp_photo' => UploadedFile::fake()->image('ktp.jpg'),
+                'selfie_ktp' => UploadedFile::fake()->image('selfie.jpg'),
+                'animal_location_address' => 'Jalan Sejahtera 1',
+                'application_reason' => 'Saya ingin membantu hewan terlantar.',
+                'facility_media' => UploadedFile::fake()->image('facility.jpg'),
+                'whatsapp' => '081234567890',
+                'accepted_nonprofit_terms' => '1',
+            ])
+            ->assertServerError();
+
+        $this->assertDatabaseCount('rescuer_applications', 0);
+        Http::assertSentCount(1);
+    }
+
+    public function test_rescuer_application_stores_documents_locally_when_supabase_storage_is_disabled(): void
+    {
+        config(['services.supabase_storage.enabled' => false]);
+        Storage::fake('local');
+        Http::preventStrayRequests();
+
+        $adopter = $this->user('adopter');
+        $applicationData = [
+            'account_type' => 'rescuer',
+            'ktp_photo' => UploadedFile::fake()->image('ktp.jpg'),
+            'selfie_ktp' => UploadedFile::fake()->image('selfie.jpg'),
+            'animal_location_address' => 'Jalan Sejahtera 1',
+            'application_reason' => 'Saya ingin membantu hewan terlantar.',
+            'facility_media' => UploadedFile::fake()->image('facility.jpg'),
+            'whatsapp' => '081234567890',
+            'accepted_nonprofit_terms' => '1',
+        ];
+
+        $this->actingAs($adopter)
+            ->post(route('rescuer.store'), $applicationData)
+            ->assertRedirect(route('rescuer.apply'))
+            ->assertSessionHasNoErrors();
+
+        $application = RescuerApplication::firstOrFail();
+        Storage::disk('local')->assertExists($application->ktp_photo_path);
+        Http::assertNothingSent();
     }
 
     public function test_rescuer_pets_need_admin_moderation_before_public_adoption(): void
